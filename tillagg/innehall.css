@@ -1,0 +1,25 @@
+/* Utanför sidans egen layout, så att raden aldrig bryts oavsett grid eller flex */
+.xk-celler { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; }
+.xk-cell, .xk-rubrik { box-sizing: border-box; padding: 0 4px; text-align: right; flex: 0 0 auto; white-space: nowrap; }
+.xk-cell { display: flex; flex-direction: column; justify-content: center; }
+.xk-varde { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 30px; font-size: 16px; color: inherit; font-variant-numeric: tabular-nums; }
+.xk-rubriker { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; font-size: 13px; font-weight: 700; }
+/* Breda tabellen är vänsterställd */
+.xk-bred .xk-cell, .xk-bred .xk-rubrik { text-align: left; padding: 0 4px 0 0; }
+
+/* Smala tabellen: egna pilar och rubrik, i samma stil som Tjings */
+.xk-nav { position: absolute; top: 0; right: 0; bottom: 0; display: flex; overflow: hidden; visibility: visible; }
+.xk-pil { display: block; min-width: 0; text-align: center; width: 40px; border: 0; margin: 0; padding: 0 0 4px; background: #e8e9ee; color: #2d303e; font: 400 30px/1 system-ui, sans-serif; cursor: pointer; }
+.xk-pil:disabled { background: transparent; color: #c9cad3; cursor: default; }
+.xk-pil:focus-visible { outline: 2px solid #2d303e; outline-offset: -3px; }
+.xk-etikett { position: absolute; left: 12px; right: 92px; top: 0; bottom: 0; display: flex; align-items: center; font-weight: 600; font-size: 16px; color: #2d303e; white-space: nowrap; overflow: hidden; }
+
+/* Sorterbara rubriker */
+.xk-sort { border: 0; margin: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; pointer-events: auto; min-width: 0; text-transform: none; letter-spacing: inherit; }
+.xk-rubriker .xk-sort { align-self: stretch; display: flex; align-items: center; justify-content: flex-start; }
+.xk-rubriker .xk-aktiv { color: #2d303e; }
+.xk-etikett.xk-sort { font-weight: 600; font-size: 16px; color: #2d303e; padding: 0; justify-content: flex-start; text-align: left; }
+.xk-sort:focus-visible { outline: 2px solid #2d303e; outline-offset: -3px; }
+/* Ny placeringssiffra när vi sorterar; Tjings egen text lämnas orörd */
+[data-xk-nr] { font-size: 0 !important; }
+[data-xk-nr]::before { content: attr(data-xk-nr); font-size: var(--xk-storlek, 16px); }
