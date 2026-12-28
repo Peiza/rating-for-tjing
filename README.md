@@ -1,3 +1,5 @@
+<img src="butik/rating-for-tjing-ikon.svg" alt="" width="96">
+
 # Rating for Tjing
 
 Inofficiellt webbläsartillägg som visar PDGA-rating bredvid Tjing-ratingen i spelar- och laglistor på tjing.se, och låter dig sortera på den. Utan koppling till Tjing eller PDGA.
@@ -12,3 +14,4 @@ Inofficiellt webbläsartillägg som visar PDGA-rating bredvid Tjing-ratingen i s
 ## Innehåll
 - `tillagg/` – själva tillägget. Zippa innehållet i mappen när du laddar upp till butiken.
 - `docs/` – [integritetspolicyn](https://peiza.github.io/rating-for-tjing/), publicerad med GitHub Pages.
+- `butik/` – bilder, ikon och texter till Chrome Web Store.
