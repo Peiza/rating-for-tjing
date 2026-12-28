@@ -1,6 +1,11 @@
 chrome.storage.sync.get(STANDARDVAL, val => {
   const form = document.getElementById('val');
-  KOLUMNER.forEach(k => {
+  KOLUMNER.forEach((k, i) => {
+    if (k.lagsnitt && !KOLUMNER[i - 1]?.lagsnitt) {
+      const rubrik = document.createElement('h2');
+      rubrik.textContent = 'Bara i lagtävlingar';
+      form.append(rubrik);
+    }
     const label = document.createElement('label');
     const ruta = document.createElement('input');
     ruta.type = 'checkbox';

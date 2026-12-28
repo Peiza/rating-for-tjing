@@ -5,6 +5,7 @@
 //   bredd     = cellens bredd på små skärmar. I den breda tabellen mäts den efter rubriken.
 //   tal(p)    = värdet för en person: det som sorteras på. Lag sorteras på snittet.
 //   visa(tal) = hur talet skrivs ut
+//   lagsnitt  = visas bara i laglistor, som ett enda värde: lagets snitt
 //   grupp     = bara en kolumn per grupp kan vara vald åt gången
 const medTecken = d => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0');
 
@@ -19,7 +20,13 @@ const KOLUMNER = [
   { id: 'skillnadOmvand', namn: 'Skillnad (Tjing minus PDGA)', namnSmal: 'Tjing minus PDGA', rubrik: 'Tjing−PDGA', bredd: 58,
     grupp: 'skillnad',
     tal: p => (p.pdgaRating && p.tjingRating ? p.tjingRating - p.pdgaRating : null),
-    visa: medTecken }
+    visa: medTecken },
+  { id: 'snittPdga', namn: 'Lagets snitt, PDGA-rating', namnSmal: 'Snitt PDGA', rubrik: 'Snitt PDGA', bredd: 58, lagsnitt: true,
+    tal: p => p.pdgaRating || null,
+    visa: String },
+  { id: 'snittTjing', namn: 'Lagets snitt, Tjing-rating', namnSmal: 'Snitt Tjing', rubrik: 'Snitt Tjing', bredd: 58, lagsnitt: true,
+    tal: p => p.tjingRating || null,
+    visa: String }
 ];
 
 const STANDARDVAL = Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard]));

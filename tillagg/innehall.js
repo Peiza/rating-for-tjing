@@ -49,7 +49,10 @@
     return {
       namn:     normalisera(lag ? a.team?.name : `${a.user?.firstName || ''} ${a.user?.lastName || ''}`),
       klass:    [a.division?.type, a.division?.name].map(normalisera).filter(Boolean),
-      personer: users.filter(Boolean).map(u => u.profile || {})
+      // Samma ordning som Tjing visar lag i: lägst Tjing-rating först, de utan rating sist
+      personer: users.filter(Boolean)
+        .map(u => ({ ...u.profile, namn: normalisera(`${u.firstName || ''} ${u.lastName || ''}`) }))
+        .sort((a, b) => (a.tjingRating || Infinity) - (b.tjingRating || Infinity) || 0)
     };
   }
 
@@ -74,33 +77,70 @@
 
   // ---------- Hitta rader ----------
 
-  // En rad börjar med placering och namn, följt av minst två celler till
-  function hittaRad(p) {
-    let el = p.parentElement;
-    for (let i = 0; el && i < 6; i++, el = el.parentElement) {
-      if (el.children.length >= 4 && /^\d+$/.test(el.firstElementChild.textContent.trim())
-          && !el.lastElementChild.contains(p)) return el;
+  // Bara den text som syns. Tjing har ibland dold text i samma element.
+  function synligText(el) {
+    let text = '';
+    const noder = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (noder.nextNode()) {
+      const r = document.createRange();
+      r.selectNodeContents(noder.currentNode);
+      if (r.getClientRects().length) text += noder.currentNode.data;
+    }
+    return normalisera(text);
+  }
+
+  const arNummer = el => /^\d+[.:]?$/.test(synligText(el));
+
+  // En rad är närmaste element där namnet har ett placeringsnummer i en cell
+  // före sig och minst en cell med innehåll efter sig
+  function hittaRad(namnEl) {
+    let cell = namnEl;
+    for (let i = 0; cell.parentElement && i < 8; i++, cell = cell.parentElement) {
+      const celler = egna(cell.parentElement);
+      const plats = celler.indexOf(cell);
+      if (plats > 0 && celler.slice(0, plats).some(arNummer)
+          && celler.slice(plats + 1).some(c => synligText(c))) return cell.parentElement;
     }
     return null;
+  }
+
+  // Alla element vars egen text är ett av namnen, oavsett vilken sorts element det är
+  function hittaNamn(perNamn) {
+    const traffar = new Map();
+    const noder = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (noder.nextNode()) {
+      const el = noder.currentNode.parentElement;
+      if (!el || traffar.has(el) || /^(script|style|option)$/i.test(el.tagName) || el.closest('[class*="xk-"]')) continue;
+      let namn = normalisera(noder.currentNode.data);
+      if (!namn) continue;
+      if (!perNamn.has(namn)) namn = normalisera([...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join(''));
+      if (perNamn.has(namn)) traffar.set(el, namn);
+    }
+    return traffar;
   }
 
   const egna = el => [...el.children].filter(c => !c.classList.contains('xk-celler'));
 
   const ratingText = el => {
     const p = [...el.querySelectorAll('p')];
-    return (p.length ? p : [el]).map(x => x.textContent.trim()).join('|');
+    return (p.length ? p : [el]).map(x => synligText(x) || x.textContent.trim()).join('|');
   };
-  const ratingFor = r => r.personer.map(p => String(p.tjingRating || '-')).join('|');
+  // Lag: Tjing visar bara två siffror, lagets lägsta och högsta Tjing-rating
+  const harRatingen = (cell, r) => {
+    const alla = r.personer.map(p => String(p.tjingRating || '-'));
+    const med = r.personer.map(p => p.tjingRating).filter(Boolean);
+    return [alla.join('|'), `${med[0]}|${med[med.length - 1]}`].includes(ratingText(cell));
+  };
 
   // Samma namn kan finnas flera gånger: skilj på klass, PDGA-nummer och Tjing-rating.
   // Går det ändå inte att avgöra visas hellre ingenting än fel persons uppgifter.
   function valjRad(kandidater, rad) {
     if (kandidater.length === 1) return kandidater[0];
     const celler = egna(rad);
-    let kvar = kandidater.filter(k => celler.some(c => k.klass.includes(normalisera(c.textContent))));
+    let kvar = kandidater.filter(k => celler.some(c => k.klass.includes(synligText(c))));
     for (const visar of [
       (k, c) => k.personer.some(p => p.pdgaNumber && c.textContent.trim() === String(p.pdgaNumber)),
-      (k, c) => ratingText(c) === ratingFor(k)
+      (k, c) => harRatingen(c, k)
     ]) {
       if (kvar.length < 2) break;
       const traff = kvar.filter(k => celler.some(c => visar(k, c)));
@@ -141,13 +181,14 @@
       rader.forEach(({ rad, data }) => {
         const cell = egna(rad)[i];
         if (!data || !textRuta(cell)) return;   // Tjing har dolda kolumner kvar i sidan
-        if (data.klass.includes(normalisera(cell.textContent))) klassTraff[i]++;
-        if (data.personer.some(p => p.tjingRating) && ratingText(cell) === ratingFor(data)) ratingTraff[i]++;
+        if (data.klass.includes(synligText(cell))) klassTraff[i]++;
+        if (data.personer.some(p => p.tjingRating) && harRatingen(cell, data)) ratingTraff[i]++;
       });
     }
     const basta = lista => (Math.max(...lista) > 0 ? lista.indexOf(Math.max(...lista)) : -1);
-    const bred   = !!huvud && egnaRubriker(huvud).filter(textRuta).length >= 3;
     const rating = basta(ratingTraff);
+    const rubriker = huvud ? egnaRubriker(huvud).filter(textRuta) : [];
+    const bred   = rubriker.length >= 3 || (rubriker.length === 2 && rating < 0);
     const klass  = basta(klassTraff);
     const namn   = egna(forsta).findIndex(c => c.contains(rader[0].p));
     let ankare;
@@ -158,10 +199,21 @@
     return { huvud, bred, namn, klass, ankare, nasta: synlig.indexOf(true, ankare + 1), harRating };
   }
 
-  const egnaRubriker = huvud => [...huvud.children].filter(c => !/\bxk-/.test(c.className));
+  // Rubrikerna kan ligga direkt i rubrikraden eller i ett element för sig
+  function egnaRubriker(huvud) {
+    const barn = el => [...el.children].filter(c => !/\bxk-/.test(c.getAttribute('class') || ''));
+    let lista = barn(huvud);
+    for (let i = 0; i < 3; i++) {
+      const synliga = lista.filter(textRuta);
+      if (synliga.length !== 1 || barn(synliga[0]).filter(textRuta).length < 2) break;
+      lista = barn(synliga[0]);
+    }
+    return lista;
+  }
 
   // ---------- Rita ----------
 
+  // Behållarna har egna elementtyper, så att Tjings regler för div och p inte träffar dem
   function skapa(typ, klass, text) {
     const el = document.createElement(typ);
     if (klass) el.className = klass;
@@ -170,14 +222,23 @@
   }
 
   function byggCeller(data, kolumner) {
-    const holder = skapa('div', 'xk-celler');
+    const holder = skapa('xk-celler', 'xk-celler');
     kolumner.forEach(k => {
       const cell = skapa('div', 'xk-cell');
       cell.style.width = k.bredd + 'px';
-      (data?.personer || []).forEach(p => {
-        const tal = k.tal(p);
-        cell.append(skapa('span', 'xk-varde', tal == null ? '–' : k.visa(tal)));
-      });
+      const tal = (data?.personer || []).map(k.tal);
+      if (k.lagsnitt && tal.length) {
+        // Stjärna när snittet inte bygger på hela laget
+        const varde = snitt(data, k);
+        const saknas = tal.includes(null);
+        cell.append(skapa('span', 'xk-varde', varde == null ? '–' : k.visa(Math.round(varde)) + (saknas ? '*' : '')));
+      } else {
+        tal.forEach(t => cell.append(skapa('span', 'xk-varde', t == null ? '–' : k.visa(t))));
+      }
+      // Lag: visa vem som har vad när man håller musen över siffrorna
+      if (data?.personer.length > 1) {
+        cell.title = data.personer.map(p => `${p.namn}: PDGA ${p.pdgaRating || '–'}, Tjing ${p.tjingRating || '–'}`).join('\n');
+      }
       holder.append(cell);
     });
     return holder;
@@ -215,6 +276,24 @@
     aterstall();
   }
 
+  // Syns inte våra kolumner skrivs en ledtråd i konsolen, en gång per lista
+  function felsok(post) {
+    if (post.felsokt || post.felsoker || post.rader.length === 0) return;
+    post.felsoker = setTimeout(() => {
+      post.felsoker = null;
+      const varde = document.querySelector('.xk-varde');
+      if (post.felsokt || document.querySelector('.xk-nav') || (varde && textRuta(varde))) return;
+      post.felsokt = true;
+      const namn = post.rader[0].namn;
+      let el = [...document.querySelectorAll('body *')].filter(e => e.textContent.includes(namn)).pop();
+      while (el?.parentElement && !(el.previousElementSibling && el.children.length > 1 && el.children[0].children.length > 1)) el = el.parentElement;
+      const kod = e => (e ? e.outerHTML.slice(0, 2500) : 'saknas');
+      console.warn('[Rating for Tjing] Kolumnen syns inte. ' + [
+        `Hämtade: ${post.rader.length}. Ritade: ${document.querySelectorAll('.xk-celler').length}. Fönster: ${innerWidth}.`,
+        `RUBRIK: ${kod(el?.previousElementSibling)}`, `RAD: ${kod(el?.children[0])}`].join('\n'));
+    }, 4000);
+  }
+
   function rita() {
     try {
       ritaOm();
@@ -228,7 +307,7 @@
 
   function ritaOm() {
     const m = location.pathname.match(SIDA);
-    const valda = KOLUMNER.filter(k => val[k.id]);
+    const valda = KOLUMNER.filter(k => val[k.id] && (!k.lagsnitt || m?.[2].toLowerCase() === 'teams'));
     if (!m || valda.length === 0) { rensa(); return; }
 
     const sida = { eventId: m[1], lag: m[2] === 'teams', status: m[3] === 'confirmed' ? 'ACCEPTED' : 'PENDING' };
@@ -242,19 +321,19 @@
 
     const rader = [];
     const klara = new Set();
-    document.querySelectorAll('p').forEach(p => {
-      const kandidater = perNamn.get(normalisera(p.textContent));
-      const rad = kandidater && hittaRad(p);
+    hittaNamn(perNamn).forEach((namn, p) => {
+      const rad = hittaRad(p);
       if (!rad || klara.has(rad)) return;
       klara.add(rad);
-      rader.push({ rad, p, data: valjRad(kandidater, rad) });
+      rader.push({ rad, p, data: valjRad(perNamn.get(namn), rad) });
     });
+    felsok(post);
     if (rader.length === 0) return;
 
     tabellYta = rader[0].rad.parentElement.parentElement;
 
     // Rader som saknas i datan, t.ex. någon som just anmält sig: håll kolumnerna i linje
-    const okanda = [...rader[0].rad.parentElement.children].filter(r => !klara.has(r) && r.children.length >= 4);
+    const okanda = [...rader[0].rad.parentElement.children].filter(r => !klara.has(r) && egna(r).length === egna(rader[0].rad).length);
     okanda.forEach(rad => rader.push({ rad, data: null }));
     if (okanda.length && alder > OMFORSOK) ladda(sida, post);
 
@@ -305,7 +384,7 @@
     }
     ordnade.forEach(({ rad }, i) => {
       satt(rad, 'order', String(i + 1));
-      const nr = rad.firstElementChild;
+      const nr = egna(rad).find(arNummer) || rad.firstElementChild;
       satt(nr, '--xk-storlek', getComputedStyle(nr).fontSize);
       nr.dataset.xkNr = i + 1;
     });
@@ -594,6 +673,12 @@
       rad.insertBefore(holder, egna(rad).pop());
     }
     holder.style.left = start - Math.round(rad.getBoundingClientRect().left) + 'px';
+    // Lag med tre eller fler: tätare rader, och högre rad bara om det ändå inte räcker
+    const antal = Math.max(...[...holder.children].map(c => c.children.length));
+    const hojd = rad.clientHeight;
+    const radhojd = antal < 3 ? 30 : Math.max(20, Math.min(30, Math.floor((hojd - 12) / antal)));
+    holder.style.setProperty('--xk-radhojd', radhojd + 'px');
+    if (antal * radhojd > hojd) satt(rad, 'min-height', antal * radhojd + 8 + 'px');
   }
 
   function skjut(namn, celler, px) {
@@ -609,7 +694,7 @@
     const signatur = kolumner.map(k => k.id + pil(k)).join();
     if (!el || el.dataset.signatur !== signatur) {
       el?.remove();
-      el = skapa('div', 'xk-rubriker xk-bred');
+      el = skapa('xk-rubriker', 'xk-rubriker xk-bred');
       el.dataset.signatur = signatur;
       kolumner.forEach(k => {
         const r = rubrikKnapp(k, 'xk-rubrik', k.rubrik);
@@ -628,9 +713,12 @@
 
   // ---------- Start ----------
 
+  // Vänta tills sidan lugnat sig, men aldrig längre än en halv sekund
+  let vantarSedan = 0;
   function planera() {
     clearTimeout(timer);
-    timer = setTimeout(rita, 80);
+    vantarSedan = vantarSedan || Date.now();
+    timer = setTimeout(() => { vantarSedan = 0; rita(); }, Date.now() - vantarSedan > 420 ? 0 : 80);
   }
 
   chrome.storage.sync.get(STANDARDVAL, sparat => { val = sparat; planera(); });

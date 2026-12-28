@@ -1,9 +1,9 @@
 /* Utanför sidans egen layout, så att raden aldrig bryts oavsett grid eller flex */
-.xk-celler { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; }
+.xk-celler { position: absolute !important; top: 0; bottom: 0; display: flex !important; align-items: center; }
 .xk-cell, .xk-rubrik { box-sizing: border-box; padding: 0 4px; text-align: right; flex: 0 0 auto; white-space: nowrap; }
-.xk-cell { display: flex; flex-direction: column; justify-content: center; }
-.xk-varde { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 30px; color: inherit; }
-.xk-rubriker { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; }
+.xk-cell { display: flex !important; flex-direction: column; justify-content: center; }
+.xk-varde { display: block !important; overflow: hidden; text-overflow: ellipsis; line-height: var(--xk-radhojd, 30px); color: inherit; }
+.xk-rubriker { position: absolute !important; top: 0; bottom: 0; display: flex !important; align-items: center; pointer-events: none; }
 /* Breda tabellen är vänsterställd */
 .xk-bred .xk-cell, .xk-bred .xk-rubrik { text-align: left; padding: 0; }
 
@@ -16,7 +16,7 @@
 
 /* Sorterbara rubriker */
 .xk-sort { cursor: pointer; pointer-events: auto; }
-.xk-rubriker .xk-sort { align-self: stretch; display: flex; align-items: center; justify-content: flex-start; }
+.xk-rubriker .xk-sort { align-self: stretch; display: flex !important; align-items: center; justify-content: flex-start; }
 .xk-sort:focus-visible { outline: 2px solid #2f323c; outline-offset: -3px; }
 /* Ny placeringssiffra när vi sorterar; Tjings egen text lämnas orörd */
 [data-xk-nr] { font-size: 0 !important; }
@@ -30,3 +30,6 @@
 /* Tjings övergångar ska inte animera våra element */
 .xk-celler, .xk-rubriker, .xk-nav, .xk-etikett,
 .xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }
+
+/* Tjings regler för rader och rubriker ska inte kunna dölja våra kolumner */
+.xk-celler, .xk-cell, .xk-varde, .xk-rubriker, .xk-rubrik { visibility: visible !important; opacity: 1 !important; }
