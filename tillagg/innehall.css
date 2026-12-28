@@ -2,24 +2,31 @@
 .xk-celler { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; }
 .xk-cell, .xk-rubrik { box-sizing: border-box; padding: 0 4px; text-align: right; flex: 0 0 auto; white-space: nowrap; }
 .xk-cell { display: flex; flex-direction: column; justify-content: center; }
-.xk-varde { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 30px; font-size: 16px; color: inherit; font-variant-numeric: tabular-nums; }
-.xk-rubriker { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; font-size: 13px; font-weight: 700; }
+.xk-varde { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 30px; color: inherit; }
+.xk-rubriker { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; }
 /* Breda tabellen är vänsterställd */
-.xk-bred .xk-cell, .xk-bred .xk-rubrik { text-align: left; padding: 0 4px 0 0; }
+.xk-bred .xk-cell, .xk-bred .xk-rubrik { text-align: left; padding: 0; }
 
 /* Smala tabellen: egna pilar och rubrik, i samma stil som Tjings */
 .xk-nav { position: absolute; top: 0; right: 0; bottom: 0; display: flex; overflow: hidden; visibility: visible; }
-.xk-pil { display: block; min-width: 0; text-align: center; width: 40px; border: 0; margin: 0; padding: 0 0 4px; background: #e8e9ee; color: #2d303e; font: 400 30px/1 system-ui, sans-serif; cursor: pointer; }
+.xk-pil { display: flex; align-items: center; justify-content: center; min-width: 0; text-align: center; width: 40px; border: 0; margin: 0; padding: 0; background: #e8e9ee; color: #2f323c; cursor: pointer; }
 .xk-pil:disabled { background: transparent; color: #c9cad3; cursor: default; }
-.xk-pil:focus-visible { outline: 2px solid #2d303e; outline-offset: -3px; }
-.xk-etikett { position: absolute; left: 12px; right: 92px; top: 0; bottom: 0; display: flex; align-items: center; font-weight: 600; font-size: 16px; color: #2d303e; white-space: nowrap; overflow: hidden; }
+.xk-pil:focus-visible { outline: 2px solid #2f323c; outline-offset: -3px; }
+.xk-etikett { position: absolute; left: 12px; right: 92px; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
 
 /* Sorterbara rubriker */
-.xk-sort { border: 0; margin: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; pointer-events: auto; min-width: 0; text-transform: none; letter-spacing: inherit; }
+.xk-sort { cursor: pointer; pointer-events: auto; }
 .xk-rubriker .xk-sort { align-self: stretch; display: flex; align-items: center; justify-content: flex-start; }
-.xk-rubriker .xk-aktiv { color: #2d303e; }
-.xk-etikett.xk-sort { font-weight: 600; font-size: 16px; color: #2d303e; padding: 0; justify-content: flex-start; text-align: left; }
-.xk-sort:focus-visible { outline: 2px solid #2d303e; outline-offset: -3px; }
+.xk-sort:focus-visible { outline: 2px solid #2f323c; outline-offset: -3px; }
 /* Ny placeringssiffra när vi sorterar; Tjings egen text lämnas orörd */
 [data-xk-nr] { font-size: 0 !important; }
 [data-xk-nr]::before { content: attr(data-xk-nr); font-size: var(--xk-storlek, 16px); }
+
+.xk-chevron { width: 16px; height: 16px; flex: none; }
+.xk-sortpil { width: 12px; height: 13px; flex: none; margin-left: 8px; }
+.xk-chevron path, .xk-sortpil path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
+.xk-sortpil path { stroke-linecap: butt; }
+
+/* Tjings övergångar ska inte animera våra element */
+.xk-celler, .xk-rubriker, .xk-nav, .xk-etikett,
+.xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }

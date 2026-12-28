@@ -8,8 +8,10 @@
   const OMFORSOK  = 30 * 1000;       // vänta minst så här länge efter fel/okänd rad
 
   let val = { ...STANDARDVAL };
+  const observator = new MutationObserver(planera);
   const cache = new Map();           // nyckel -> { tid, laddar, anmalningar }
   let timer = null;
+  let tabellYta = null;              // Tjings tabell, med rubrikrad och rader
   let sortering = null;              // { id, fallande, eventId } när vi sorterar, annars Tjings ordning
   let egenSida = -1;                 // smala tabellen: vilken av våra sidor som visas (-1 = Tjings)
 
@@ -113,13 +115,14 @@
     let ruta = null;
     const noder = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     while (noder.nextNode()) {
-      if (!noder.currentNode.data.trim() || getComputedStyle(noder.currentNode.parentElement).visibility === 'hidden') continue;
+      if (!noder.currentNode.data.trim()) continue;
       const r = document.createRange();
       r.selectNodeContents(noder.currentNode);
       const b = r.getBoundingClientRect();
       if (b.width === 0) continue;
-      ruta = ruta ? { left: Math.min(ruta.left, b.left), right: Math.max(ruta.right, b.right) }
-                  : { left: b.left, right: b.right };
+      ruta = ruta ? { left: Math.min(ruta.left, b.left), right: Math.max(ruta.right, b.right),
+                      top: Math.min(ruta.top, b.top), bottom: Math.max(ruta.bottom, b.bottom) }
+                  : { left: b.left, right: b.right, top: b.top, bottom: b.bottom };
     }
     return ruta;
   }
@@ -152,7 +155,7 @@
     else ankare = synlig.slice(0, synlig.lastIndexOf(true)).lastIndexOf(true);
     if (ankare <= namn) ankare = namn + 1;
     const harRating = rating > namn || (!bred && !!huvud && egnaRubriker(huvud).some(r => textRuta(r) && /^\s*tjing/i.test(r.textContent)));
-    return { huvud, bred, namn, ankare, nasta: synlig.indexOf(true, ankare + 1), harRating };
+    return { huvud, bred, namn, klass, ankare, nasta: synlig.indexOf(true, ankare + 1), harRating };
   }
 
   const egnaRubriker = huvud => [...huvud.children].filter(c => !/\bxk-/.test(c.className));
@@ -184,7 +187,8 @@
   const original = new WeakMap();
 
   function satt(el, stil, varde) {
-    const minne = original.get(el) || {};
+    const minne = original.get(el) || { transition: el.style.getPropertyValue('transition') };
+    el.style.setProperty('transition', 'none');
     if (!(stil in minne)) minne[stil] = el.style.getPropertyValue(stil);
     original.set(el, minne);
     el.dataset.xk = '';
@@ -192,15 +196,18 @@
   }
 
   function aterstall() {
-    document.querySelectorAll('[data-xk]').forEach(el => {
-      for (const [stil, varde] of Object.entries(original.get(el) || {})) {
-        if (varde) el.style.setProperty(stil, varde);
-        else el.style.removeProperty(stil);
-      }
+    const andrade = [...document.querySelectorAll('[data-xk]')].map(el => [el, original.get(el) || {}]);
+    const tillbaka = (el, stil, varde) => (varde ? el.style.setProperty(stil, varde) : el.style.removeProperty(stil));
+    andrade.forEach(([el, minne]) => {
+      Object.keys(minne).filter(s => s !== 'transition').forEach(s => tillbaka(el, s, minne[s]));
       original.delete(el);
       delete el.dataset.xk;
     });
     document.querySelectorAll('[data-xk-nr]').forEach(el => delete el.dataset.xkNr);
+    // Låt återställningen slå igenom innan Tjings övergångar slås på igen, annars
+    // mäter vi mitt i en animation och tror att synlig text är dold
+    if (andrade.length) document.body.offsetWidth;
+    andrade.forEach(([el, minne]) => { getComputedStyle(el).opacity; tillbaka(el, 'transition', minne.transition); });
   }
 
   function rensa() {
@@ -214,6 +221,8 @@
     } catch (e) {
       console.warn('[Rating for Tjing]', e);
       rensa();
+    } finally {
+      observator.takeRecords();   // våra egna ändringar ska inte väcka oss igen
     }
   }
 
@@ -242,6 +251,8 @@
     });
     if (rader.length === 0) return;
 
+    tabellYta = rader[0].rad.parentElement.parentElement;
+
     // Rader som saknas i datan, t.ex. någon som just anmält sig: håll kolumnerna i linje
     const okanda = [...rader[0].rad.parentElement.children].filter(r => !klara.has(r) && r.children.length >= 4);
     okanda.forEach(rad => rader.push({ rad, data: null }));
@@ -251,10 +262,13 @@
     // Allt sker i samma steg, så inget hinner blinka till.
     aterstall();
     const tabell = lasTabell(rader);
-    const kolumner = valda.map(k => (tabell.bred ? { ...k, bredd: k.breddBred } : k));
+    const kolumner = valda.map(k => (tabell.bred ? { ...k, bredd: rubrikBredd(k.rubrik, tabell.huvud) } : k));
     if (sortering && (sortering.eventId !== sida.eventId || !kolumner.some(k => k.id === sortering.id))) sortering = null;
     aktuelltEvent = sida.eventId;
-    if (tabell.huvud) lyssnaPaRubriker(tabell.huvud);
+    if (tabell.huvud) {
+      lyssnaPaRubriker(tabell.huvud);
+      lasVridning(tabell.huvud);
+    }
     if (sortering) sortera(rader, tabell, kolumner.find(k => k.id === sortering.id));
     if (tabell.bred) {
       document.querySelectorAll('.xk-nav, .xk-etikett').forEach(e => e.remove());
@@ -295,19 +309,34 @@
       satt(nr, '--xk-storlek', getComputedStyle(nr).fontSize);
       nr.dataset.xkNr = i + 1;
     });
-    if (t.huvud) tjingSortering(t.huvud).forEach(r => satt(r, 'opacity', '0.5'));
+    // Tjings egen sorterade rubrik ska se ut som de andra: grå och utan pil
+    if (t.huvud) tjingSortering(t.huvud).forEach(r => {
+      const text = textRuta(r);
+      satt(textElement(r), 'color', GRA);
+      r.querySelectorAll('svg, img').forEach(s => {
+        const arPil = s.getBoundingClientRect().left >= text.right - 2;
+        satt(s, 'opacity', arPil ? '0' : '0.6');
+      });
+    });
   }
 
   // Den av Tjings rubriker som har en sorteringspil (pilarna längst till höger räknas inte)
   function tjingSortering(huvud) {
     const kant = huvud.getBoundingClientRect().right;
-    return egnaRubriker(huvud).filter(r => textRuta(r) &&
-      [...r.querySelectorAll('svg, img')].some(s => { const b = s.getBoundingClientRect(); return b.width > 0 && b.left < kant - 90; }));
+    return egnaRubriker(huvud).filter(r => {
+      const text = textRuta(r);   // R-ikonen före "Tjing" är ingen sorteringspil
+      return text && [...r.querySelectorAll('svg, img')].some(s => {
+        const b = s.getBoundingClientRect();
+        return b.width > 0 && b.left >= text.right - 2 && b.left < kant - 90;
+      });
+    });
   }
 
   function vaxlaSortering(id) {
+    vrid = sortering?.id === id;   // bara när riktningen byts, inte när pilen dyker upp
     sortering = { id, eventId: aktuelltEvent, fallande: sortering?.id === id ? !sortering.fallande : true };
     rita();
+    vrid = false;
   }
 
   // Klick på Tjings rubriker tar tillbaka Tjings ordning. Var det rubriken Tjing
@@ -325,13 +354,103 @@
     }, true);
   }
 
-  const pil = k => (sortering?.id === k.id ? (sortering.fallande ? ' ↓' : ' ↑') : '');
+  // Samma rörelse som Tjings pil: ett halvt varv via vänster, medsols upp och motsols ner
+  let vrid = false;
+  let vridning = { duration: 300, easing: 'ease' };
+
+  function vridPil(svg, upp) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const lagen = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }];
+    svg.animate(upp ? lagen : lagen.reverse(), vridning);
+  }
+
+  // Ta tid och mjukhet från Tjings egen pil om den har en övergång
+  function lasVridning(huvud) {
+    for (const rubrik of tjingSortering(huvud)) {
+      const svg = [...rubrik.querySelectorAll('svg, img')].pop();
+      for (const el of [svg, svg.parentElement, svg.firstElementChild]) {
+        if (!el) continue;
+        const s = getComputedStyle(el);
+        const i = s.transitionProperty.split(', ').findIndex(p => /^(all|transform|rotate)$/.test(p));
+        const tider = s.transitionDuration.split(', ');
+        const tid = i < 0 ? 0 : parseFloat(tider[i % tider.length]) * 1000;
+        if (tid > 0 && tid <= 1500) {
+          const mjuk = s.transitionTimingFunction.match(/[a-z-]+(\([^)]*\))?/g) || ['ease'];
+          vridning = { duration: tid, easing: mjuk[i % mjuk.length] };
+          return;
+        }
+      }
+    }
+  }
+
+  const pil = k => (sortering?.id === k.id ? (sortering.fallande ? '↓' : '↑') : '');
+
+  // Rubrikens text + plats för sorteringspilen + luft till nästa kolumn. Platsen
+  // finns alltid, så att kolumnerna inte hoppar när man sorterar.
+  const duk = document.createElement('canvas').getContext('2d');
+  function rubrikBredd(text, huvud) {
+    const s = getComputedStyle(textElement(egnaRubriker(huvud).filter(textRuta).pop()));
+    duk.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const sparr = (parseFloat(s.letterSpacing) || 0) * text.length;
+    return Math.ceil(duk.measureText(text).width + sparr) + 8 + 12 + 16;
+  }
+
+  function ikon(vagar, klass, vy = '0 0 16 16') {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', vy);
+    svg.setAttribute('class', klass);
+    svg.setAttribute('aria-hidden', 'true');
+    const v = document.createElementNS(NS, 'path');
+    v.setAttribute('d', vagar);
+    svg.append(v);
+    return svg;
+  }
+
+  // Tjing har ett eget typsnitt per vikt. Stilen måste därför tas från elementet
+  // som texten faktiskt ligger i, inte från rubrikens yttersta element.
+  function textElement(el) {
+    const noder = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (noder.nextNode()) if (noder.currentNode.data.trim()) return noder.currentNode.parentElement;
+    return el;
+  }
+
+  function kopieraText(fran, till) {
+    const stil = getComputedStyle(textElement(fran));
+    ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textTransform', 'webkitFontSmoothing']
+      .forEach(s => { if (till.style[s] !== stil[s]) till.style[s] = stil[s]; });
+  }
+
+  // Samma höjd som förlagan, oavsett hur Tjings rubrikrad är uppbyggd
+  function justeraHojd(el, mall) {
+    el.style.transform = '';
+    const egen = textRuta(el), mal = textRuta(mall);
+    if (!egen || !mal) return;
+    const y = ((mal.top + mal.bottom) - (egen.top + egen.bottom)) / 2;
+    if (Math.abs(y) > 0.25) el.style.transform = `translateY(${y.toFixed(2)}px)`;
+  }
+
+  const GRA = '#7f8297', MORK = '#2f323c';   // Tjings rubrikfärger: vanlig och aktiv sortering
 
   function rubrikKnapp(k, klass, text) {
-    const b = skapa('button', klass + ' xk-sort' + (pil(k) ? ' xk-aktiv' : ''), text + pil(k));
-    b.type = 'button';
+    // div i stället för button, så att Tjings knappstil inte slår igenom
+    const b = skapa('div', klass + ' xk-sort', text);
+    b.style.color = pil(k) ? MORK : GRA;
+    if (pil(k)) {
+      b.dataset.pil = pil(k);
+      const svg = ikon('M6 .3V11M1.05 6.05 6 11l4.95-4.95', 'xk-sortpil', '0 0 12 13');
+      const upp = pil(k) === '↑';
+      if (upp) svg.style.transform = 'rotate(180deg)';
+      b.append(svg);
+      if (vrid) vridPil(svg, upp);
+    }
+    b.tabIndex = 0;
+    b.setAttribute('role', 'button');
     b.setAttribute('aria-label', `Sortera på ${k.namnSmal || k.namn}`);
     b.addEventListener('click', e => { e.stopPropagation(); vaxlaSortering(k.id); });
+    b.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vaxlaSortering(k.id); }
+    });
     return b;
   }
 
@@ -358,12 +477,15 @@
       const celler = egna(rad);
       dolj(celler[t.nasta]);
       if (flytt) skjut(celler[t.namn], celler.slice(t.namn + 1, t.ankare + 1), flytt);
-      sattCeller(rad, data, [k], false, start);
+      sattCeller(rad, data, [k], false, start, t.klass);
     });
   }
 
   function dolj(el) {
-    if (el) satt(el, 'visibility', 'hidden');
+    if (!el) return;
+    // opacity i stället för visibility: ärvs inte, så barnens egna övergångar stör inte mätningen
+    satt(el, 'opacity', '0');
+    satt(el, 'pointer-events', 'none');
   }
 
   function ritaPilar(huvud, kolumner) {
@@ -384,7 +506,8 @@
       nav = skapa('div', 'xk-nav');
       nav.dataset.signatur = signatur;
       const knapp = (tecken, namn, aktiv, gor) => {
-        const b = skapa('button', 'xk-pil', tecken);
+        const b = skapa('button', 'xk-pil');
+        b.append(ikon(tecken, 'xk-chevron'));
         b.type = 'button';
         b.setAttribute('aria-label', namn);
         b.disabled = !aktiv;
@@ -392,7 +515,7 @@
         nav.append(b);
       };
       const ga = steg => { egenSida += steg; rita(); };
-      knapp('‹', 'Föregående kolumn', egenSida >= 0 || tjingBakat, () => {
+      knapp('M10 3 5 8l5 5', 'Föregående kolumn', egenSida >= 0 || tjingBakat, () => {
         if (egenSida >= 0) ga(-1);
         else {
           nav.remove();   // Tjings egna pilar tar över direkt
@@ -400,14 +523,23 @@
           planera();
         }
       });
-      knapp('›', 'Nästa kolumn', egenSida < kolumner.length - 1, () => ga(1));
+      knapp('M6 3l5 5-5 5', 'Nästa kolumn', egenSida < kolumner.length - 1, () => ga(1));
       huvud.append(nav);
     }
     const stil = getComputedStyle(huvud);
     if (stil.position === 'static') huvud.style.position = 'relative';
     nav.style.backgroundColor = stil.backgroundColor;
     nav.style.borderRadius = `0 ${stil.borderTopRightRadius} ${stil.borderBottomRightRadius} 0`;
-    if (egenSida >= 0) egnaRubriker(huvud).forEach(dolj);
+    const etikett = huvud.querySelector(':scope > .xk-etikett');
+    if (etikett) {
+      const mall = egnaRubriker(huvud).find(textRuta);
+      if (!mall) return;
+      kopieraText(mall, etikett);
+      const kanter = [textRuta(mall).left, ...[...mall.querySelectorAll('svg, img')].map(s => s.getBoundingClientRect()).filter(b => b.width > 0).map(b => b.left)];
+      etikett.style.left = Math.round(Math.min(...kanter) - huvud.getBoundingClientRect().left) + 'px';
+      justeraHojd(etikett, mall);
+      egnaRubriker(huvud).forEach(dolj);
+    }
   }
 
   // ---------- Bred tabell: alla kolumner bredvid varandra ----------
@@ -439,7 +571,7 @@
     rader.forEach(({ rad, data }) => {
       const celler = egna(rad);
       if (flytt) skjut(celler[t.namn], celler.slice(t.namn + 1, t.ankare + 1), flytt);
-      sattCeller(rad, data, kolumner, true, start);
+      sattCeller(rad, data, kolumner, true, start, t.klass);
     });
 
     if (flytt) {
@@ -450,9 +582,10 @@
     ritaRubriker(t, kolumner, start);
   }
 
-  function sattCeller(rad, data, kolumner, bred, start) {
+  function sattCeller(rad, data, kolumner, bred, start, klassIndex) {
     if (getComputedStyle(rad).position === 'static') rad.style.position = 'relative';
     const nya = byggCeller(data, kolumner);
+    kopieraText(egna(rad)[klassIndex] || rad, nya);   // samma typsnitt som klassen i raden
     nya.classList.toggle('xk-bred', bred);
     let holder = rad.querySelector(':scope > .xk-celler');
     if (!holder || holder.innerHTML !== nya.innerHTML || holder.className !== nya.className) {
@@ -484,13 +617,13 @@
         r.title = k.namn;
         el.append(r);
       });
-      // Samma utseende som Tjings egna rubriker
-      const mall = getComputedStyle(egnaRubriker(t.huvud).find(textRuta));
-      ['color', 'fontSize', 'fontWeight'].forEach(s => { el.style[s] = mall[s]; });
       t.huvud.append(el);
     }
     if (getComputedStyle(t.huvud).position === 'static') t.huvud.style.position = 'relative';
+    const mall = egnaRubriker(t.huvud).filter(textRuta).pop();
+    kopieraText(mall, el);
     el.style.left = start - Math.round(t.huvud.getBoundingClientRect().left) + 'px';
+    justeraHojd(el, mall);
   }
 
   // ---------- Start ----------
@@ -505,7 +638,14 @@
     for (const [id, a] of Object.entries(andringar)) if (id in STANDARDVAL) val[id] = a.newValue ?? STANDARDVAL[id];
     planera();
   });
-  new MutationObserver(planera).observe(document.body, { childList: true, subtree: true, characterData: true });
+  // Tjing har alla kolumner kvar i sidan och byter genom att dölja och visa dem.
+  // Därför räcker det inte att lyssna på nya element, även class och style behövs.
+  observator.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ['class', 'style', 'hidden']
+  });
   addEventListener('resize', planera);
+  // Animerar Tjing listan mäter vi om när det är klart
+  document.addEventListener('transitionend', e => { if (tabellYta?.contains(e.target)) planera(); }, true);
   document.fonts?.ready.then(planera);
 })();
