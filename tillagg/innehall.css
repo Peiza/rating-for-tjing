@@ -4,6 +4,13 @@
 .xk-cell { display: flex !important; flex-direction: column; justify-content: center; }
 .xk-varde { display: block !important; overflow: hidden; text-overflow: ellipsis; line-height: var(--xk-radhojd, 30px); color: inherit; }
 .xk-rubriker { position: absolute !important; top: 0; bottom: 0; display: flex !important; align-items: center; pointer-events: none; }
+.xk-cell:not(.xk-snitt) { transform: translateY(var(--xk-y, 0px)); }
+/* Lagnamnet ovanför spelarna, när Tjing bara visar dem */
+.xk-lagnamn { position: absolute !important; display: block !important; pointer-events: none; font-size: 14px !important; line-height: 20px !important; color: #5f6275; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; visibility: visible !important; opacity: 1 !important; }
+/* Spelarnas namn under lagnamnet */
+.xk-namnlista { position: absolute !important; display: block !important; pointer-events: none; text-align: left; visibility: visible !important; opacity: 1 !important; }
+.xk-spelare { display: block !important; font-size: 14px; line-height: 20px; color: #5f6275; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* Breda tabellen är vänsterställd */
 .xk-bred .xk-cell, .xk-bred .xk-rubrik { text-align: left; padding: 0; }
 
@@ -13,6 +20,10 @@
 .xk-pil:disabled { background: transparent; color: #c9cad3; cursor: default; }
 .xk-pil:focus-visible { outline: 2px solid #2f323c; outline-offset: -3px; }
 .xk-etikett { position: absolute; left: 12px; right: 92px; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+
+/* Breda tabellen: pilar när alla våra kolumner inte ryms */
+.xk-blad { display: flex !important; margin-left: auto; pointer-events: auto; border-radius: 6px; overflow: hidden; }
+.xk-blad .xk-pil { width: 24px; height: 28px; flex: none; }
 
 /* Sorterbara rubriker */
 .xk-sort { cursor: pointer; pointer-events: auto; }
@@ -29,7 +40,7 @@
 
 /* Tjings övergångar ska inte animera våra element */
 .xk-celler, .xk-rubriker, .xk-nav, .xk-etikett,
-.xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }
+.xk-namnlista, .xk-lagnamn, .xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }
 
 /* Tjings regler för rader och rubriker ska inte kunna dölja våra kolumner */
 .xk-celler, .xk-cell, .xk-varde, .xk-rubriker, .xk-rubrik { visibility: visible !important; opacity: 1 !important; }

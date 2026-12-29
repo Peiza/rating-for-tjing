@@ -6,6 +6,7 @@
 //   tal(p)    = värdet för en person: det som sorteras på. Lag sorteras på snittet.
 //   visa(tal) = hur talet skrivs ut
 //   rating    = vilken rating kolumnen visar. Döljs när Tjing redan visar samma rating.
+//   namnlista = ingen kolumn, utan lagnamn och spelarnamn tillsammans, även när Tjing bara visar det ena
 //   lagsnitt  = visas bara i laglistor, som ett enda värde: lagets snitt
 //   grupp     = bara en kolumn per grupp kan vara vald åt gången
 const medTecken = d => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0');
@@ -25,6 +26,7 @@ const KOLUMNER = [
     grupp: 'skillnad',
     tal: p => (p.pdgaRating && p.tjingRating ? p.tjingRating - p.pdgaRating : null),
     visa: medTecken },
+  { id: 'spelarnamn', namn: 'Både lagnamn och spelarnamn', lagsnitt: true, namnlista: true },
   { id: 'snittPdga', namn: 'Lagets snitt, PDGA-rating', namnSmal: 'Snitt PDGA', rubrik: 'Snitt PDGA', bredd: 58, lagsnitt: true,
     tal: p => p.pdgaRating || null,
     visa: String },

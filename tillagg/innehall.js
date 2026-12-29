@@ -13,7 +13,12 @@
   let timer = null;
   let tabellYta = null;              // Tjings tabell, med rubrikrad och rader
   let sortering = null;              // { id, fallande, eventId } när vi sorterar, annars Tjings ordning
+  let bredSida = 0;                  // breda tabellen: vilken grupp av våra kolumner som visas
   let egenSida = -1;                 // smala tabellen: vilken av våra sidor som visas (-1 = Tjings)
+
+  // Tjing öppnar spelarkortet inuti raden. Text i sådant som svävar ovanpå räknas inte.
+  let svavande = [];
+  const svavar = nod => svavande.some(s => s.contains(nod));
 
   const normalisera = s => (s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
 
@@ -46,11 +51,14 @@
   function tillRad(a, lag) {
     const godkanda = (a.team?.teamPlayers || []).filter(t => t.status === 'ACCEPTED');
     const users = lag ? godkanda.map(t => t.user) : [a.user];
+    const person = u => ({ ...u.profile, namn: normalisera(`${u.firstName || ''} ${u.lastName || ''}`) });
     return {
+      lag,
+      // Även de som inte har tackat ja än kan synas i listan
+      alla:     lag ? (a.team?.teamPlayers || []).map(t => t.user).filter(Boolean).map(person) : [],
       namn:     normalisera(lag ? a.team?.name : `${a.user?.firstName || ''} ${a.user?.lastName || ''}`),
       klass:    [a.division?.type, a.division?.name].map(normalisera).filter(Boolean),
-      personer: users.filter(Boolean)
-        .map(u => ({ ...u.profile, namn: normalisera(`${u.firstName || ''} ${u.lastName || ''}`) }))
+      personer: users.filter(Boolean).map(person)
     };
   }
 
@@ -82,7 +90,7 @@
     while (noder.nextNode()) {
       const r = document.createRange();
       r.selectNodeContents(noder.currentNode);
-      if (r.getClientRects().length) text += noder.currentNode.data;
+      if (r.getClientRects().length && !svavar(noder.currentNode)) text += noder.currentNode.data;
     }
     return normalisera(text);
   }
@@ -117,12 +125,21 @@
     return traffar;
   }
 
-  const egna = el => [...el.children].filter(c => !c.classList.contains('xk-celler'));
+  const egna = el => [...el.children].filter(c => !/^xk-/i.test(c.tagName));
 
-  const ratingText = el => {
-    const p = [...el.querySelectorAll('p')];
-    return (p.length ? p : [el]).map(x => synligText(x) || x.textContent.trim()).join('|');
-  };
+  // Varje synlig text för sig, t.ex. en per spelare i laget. PDGA-numret kan
+  // läsas även när kolumnen är dold, som i den smala tabellen.
+  function texter(el, avenDolda) {
+    const lista = [];
+    const noder = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (noder.nextNode()) {
+      const r = document.createRange();
+      r.selectNodeContents(noder.currentNode);
+      if (noder.currentNode.data.trim() && !svavar(noder.currentNode) && (avenDolda || r.getClientRects().length)) lista.push(normalisera(noder.currentNode.data));
+    }
+    return lista;
+  }
+  const ratingText = el => texter(el).join('|');
   // Tjing visar Tjing-rating i vissa tävlingar och PDGA-rating i andra. För lag
   // visas bara två siffror, lagets lägsta och högsta.
   const harRatingen = (cell, r) => {
@@ -156,7 +173,7 @@
     const celler = egna(rad);
     let kvar = kandidater.filter(k => celler.some(c => k.klass.includes(synligText(c))));
     for (const visar of [
-      (k, c) => k.personer.some(p => p.pdgaNumber && c.textContent.trim() === String(p.pdgaNumber)),
+      (k, c) => k.personer.some(p => p.pdgaNumber && texter(c, true).includes(String(p.pdgaNumber))),
       (k, c) => harRatingen(c, k)
     ]) {
       if (kvar.length < 2) break;
@@ -166,13 +183,41 @@
     return kvar.length === 1 ? kvar[0] : null;
   }
 
+  // Arrangören väljer om en lagtävling visar lagnamnet eller spelarnas namn, en rad
+  // per spelare. I det andra fallet ska våra värden stå mitt för rätt spelare.
+  function koppla(rad, traffar, perNamn) {
+    const kandidater = [...new Set(traffar.flatMap(t => perNamn.get(t.namn)))];
+    const poang = k => traffar.filter(t => t.namn === k.namn || k.alla.some(p => p.namn === t.namn)).length;
+    const mest = Math.max(...kandidater.map(poang));
+    const data = valjRad(kandidater.filter(k => poang(k) === mest), rad);
+    if (!data?.lag) return { data };
+
+    const spelare = traffar.filter(t => data.alla.some(p => p.namn === t.namn) && textRuta(t.el));
+    if (spelare.length === 0 || (spelare.length === 1 && spelare[0].namn === data.namn && data.alla.length > 1)) {
+      return { data: { ...data, personer: [...data.personer] } };
+    }
+    // Rader i samma cell som vi inte känner igen, t.ex. ett nytt namn, får en tom plats
+    const cell = egna(rad).find(c => c.contains(spelare[0].el));
+    const kanda = new Set(spelare.map(t => t.el));
+    const rader = [...cell.querySelectorAll(spelare[0].el.tagName)]
+      .filter(el => kanda.has(el) || (textRuta(el) && !el.querySelector(el.tagName) && synligText(el) !== data.namn));
+    const lagSyns = traffar.some(t => t.namn === data.namn && textRuta(t.el));
+    const kvar = [...data.alla];
+    const personer = rader.map(el => {
+      const namn = traffar.find(t => t.el === el)?.namn;
+      const i = kvar.findIndex(p => p.namn === namn);
+      return i < 0 ? { okand: true } : kvar.splice(i, 1)[0];
+    });
+    return { data: { ...data, personer }, linjer: rader, lagSyns };
+  }
+
   // Var texten faktiskt syns (null om cellen är tom eller dold)
   function textRuta(el) {
     if (!el) return null;
     let ruta = null;
     const noder = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     while (noder.nextNode()) {
-      if (!noder.currentNode.data.trim()) continue;
+      if (!noder.currentNode.data.trim() || svavar(noder.currentNode)) continue;
       const r = document.createRange();
       r.selectNodeContents(noder.currentNode);
       const b = r.getBoundingClientRect();
@@ -241,7 +286,7 @@
   function byggCeller(data, kolumner) {
     const holder = skapa('xk-celler', 'xk-celler');
     kolumner.forEach(k => {
-      const cell = skapa('div', 'xk-cell');
+      const cell = skapa('div', 'xk-cell' + (k.lagsnitt ? ' xk-snitt' : ''));
       cell.style.width = k.bredd + 'px';
       const tal = (data?.personer || []).map(k.tal);
       if (k.lagsnitt && tal.length) {
@@ -250,11 +295,12 @@
         const saknas = tal.includes(null);
         cell.append(skapa('span', 'xk-varde', varde == null ? '–' : k.visa(Math.round(varde)) + (saknas ? '*' : '')));
       } else {
-        tal.forEach(t => cell.append(skapa('span', 'xk-varde', t == null ? '–' : k.visa(t))));
+        tal.forEach((t, i) => cell.append(skapa('span', 'xk-varde',
+          data.personer[i].okand ? '\u00a0' : t == null ? '–' : k.visa(t))));
       }
       // Lag: visa vem som har vad när man håller musen över siffrorna
       if (data?.personer.length > 1) {
-        cell.title = data.personer.map(p => `${p.namn}: PDGA ${p.pdgaRating || '–'}, Tjing ${p.tjingRating || '–'}`).join('\n');
+        cell.title = data.personer.filter(p => !p.okand).map(p => `${p.namn}: PDGA ${p.pdgaRating || '–'}, Tjing ${p.tjingRating || '–'}`).join('\n');
       }
       holder.append(cell);
     });
@@ -282,6 +328,7 @@
       delete el.dataset.xk;
     });
     document.querySelectorAll('[data-xk-nr]').forEach(el => delete el.dataset.xkNr);
+    document.querySelectorAll('[data-xk-titel]').forEach(el => { el.removeAttribute('title'); delete el.dataset.xkTitel; });
     // Låt återställningen slå igenom innan Tjings övergångar slås på igen, annars
     // mäter vi mitt i en animation och tror att synlig text är dold
     if (andrade.length) document.body.offsetWidth;
@@ -289,7 +336,7 @@
   }
 
   function rensa() {
-    document.querySelectorAll('.xk-celler, .xk-rubriker, .xk-nav, .xk-etikett').forEach(e => e.remove());
+    document.querySelectorAll('.xk-celler, .xk-namnlista, .xk-lagnamn, .xk-rubriker, .xk-nav, .xk-etikett').forEach(e => e.remove());
     aterstall();
   }
 
@@ -301,7 +348,8 @@
       const varde = document.querySelector('.xk-varde');
       if (post.felsokt || document.querySelector('.xk-nav') || (varde && textRuta(varde))) return;
       post.felsokt = true;
-      const namn = post.rader[0].namn;
+      const namn = post.rader[0].namn || post.rader[0].personer[0]?.namn;
+      if (!namn) return;
       let el = [...document.querySelectorAll('body *')].filter(e => e.textContent.includes(namn)).pop();
       while (el?.parentElement && !(el.previousElementSibling && el.children.length > 1 && el.children[0].children.length > 1)) el = el.parentElement;
       const kod = e => (e ? e.outerHTML.slice(0, 2500) : 'saknas');
@@ -324,8 +372,10 @@
 
   function ritaOm() {
     const m = location.pathname.match(SIDA);
-    const valda = KOLUMNER.filter(k => val[k.id] && (!k.lagsnitt || m?.[2].toLowerCase() === 'teams'));
-    if (!m || valda.length === 0) { rensa(); return; }
+    const lagsida = m?.[2].toLowerCase() === 'teams';
+    const valda = KOLUMNER.filter(k => val[k.id] && !k.namnlista && (!k.lagsnitt || lagsida));
+    const visaNamn = lagsida && val.spelarnamn;
+    if (!m || (valda.length === 0 && !visaNamn)) { rensa(); return; }
 
     const sida = { eventId: m[1], lag: m[2] === 'teams', status: m[3] === 'confirmed' ? 'ACCEPTED' : 'PENDING' };
     const post = dataFor(sida);
@@ -334,15 +384,26 @@
     if (!post.rader) return;
 
     const perNamn = new Map();
-    post.rader.forEach(r => perNamn.set(r.namn, [...(perNamn.get(r.namn) || []), r]));
+    post.rader.forEach(r => new Set([r.namn, ...r.alla.map(p => p.namn)]).forEach(namn => {
+      if (namn) perNamn.set(namn, [...(perNamn.get(namn) || []), r]);
+    }));
 
     const rader = [];
-    const klara = new Set();
-    hittaNamn(perNamn).forEach((namn, p) => {
-      const rad = hittaRad(p);
-      if (!rad || klara.has(rad)) return;
-      klara.add(rad);
-      rader.push({ rad, p, data: valjRad(perNamn.get(namn), rad) });
+    svavande = [];
+    const klara = new Map();
+    hittaNamn(perNamn).forEach((namn, el) => {
+      const rad = hittaRad(el);
+      if (rad) klara.set(rad, [...(klara.get(rad) || []), { el, namn }]);
+    });
+    klara.forEach((traffar, rad) => {
+      const cell = egna(rad).find(c => c.contains(traffar[0].el));
+      cell?.querySelectorAll('div, section, aside').forEach(el => {
+        if (/absolute|fixed/.test(getComputedStyle(el).position) && !el.contains(traffar[0].el)) svavande.push(el);
+      });
+    });
+    klara.forEach((alla, rad) => {
+      const traffar = alla.filter(t => !svavar(t.el));
+      if (traffar.length) rader.push({ rad, p: traffar[0].el, ...koppla(rad, traffar, perNamn) });
     });
     felsok(post);
     if (rader.length === 0) return;
@@ -362,10 +423,16 @@
     const saknade = valda.filter(k => !k.rating || k.rating !== tabell.visar);
     // Här är det meningen att inget extra syns, så då behövs ingen ledtråd i konsolen
     if (saknade.length === 0 || (!tabell.bred && innerWidth < 1000)) post.felsokt = true;
-    if (saknade.length === 0) { egenSida = -1; sortering = null; rensa(); return; }
-    // Lag: samma ordning som Tjings siffror, lägst först och de utan rating sist
+    // Lag med bara lagnamn: samma ordning som Tjings siffror, lägst först och de utan rating sist
     const falt = tabell.visar === 'pdga' ? 'pdgaRating' : 'tjingRating';
-    rader.forEach(r => r.data?.personer.sort((a, b) => (a[falt] || Infinity) - (b[falt] || Infinity) || 0));
+    rader.filter(r => !r.linjer).forEach(r => r.data?.personer.sort((a, b) => (a[falt] || Infinity) - (b[falt] || Infinity) || 0));
+    if (saknade.length === 0) {
+      egenSida = -1;
+      sortering = null;
+      rensa();
+      if (visaNamn) ritaNamn(rader, tabell);
+      return;
+    }
     const kolumner = saknade.map(k => (tabell.bred ? { ...k, bredd: rubrikBredd(k.rubrik, tabell.huvud) } : k));
     if (sortering && (sortering.eventId !== sida.eventId || !kolumner.some(k => k.id === sortering.id))) sortering = null;
     aktuelltEvent = sida.eventId;
@@ -374,6 +441,8 @@
       lasVridning(tabell.huvud);
     }
     if (sortering) sortera(rader, tabell, kolumner.find(k => k.id === sortering.id));
+    if (visaNamn) ritaNamn(rader, tabell);
+    else document.querySelectorAll('.xk-namnlista, .xk-lagnamn').forEach(e => e.remove());
     if (tabell.bred) {
       document.querySelectorAll('.xk-nav, .xk-etikett').forEach(e => e.remove());
       placera(rader, tabell, kolumner);
@@ -564,7 +633,13 @@
   // blir extra sidor efter den. Pilarna ersätts bara på de sidorna, i övrigt
   // sköter Tjings egna pilar bläddringen.
   function bladdra(rader, t, kolumner) {
-    if (!t.harRating || !t.huvud) { egenSida = -1; rensa(); return; }
+    if (!t.harRating || !t.huvud) {
+      const namn = rader.some(r => r.namnlista);
+      egenSida = -1;
+      rensa();
+      if (namn) ritaNamn(rader, t);
+      return;
+    }
     egenSida = Math.min(egenSida, kolumner.length - 1);
     ritaPilar(t.huvud, kolumner);
 
@@ -577,11 +652,13 @@
     const start = Math.round(Math.max(...rutor(t.nasta).map(b => b.right)) + 4 - k.bredd);
     const flytt = Math.ceil(Math.max(0, Math.max(...rutor(t.ankare).map(b => b.right)) + 10 - start));
 
-    rader.forEach(({ rad, data }) => {
+    const klassBredd = Math.max(...rutor(t.ankare).map(b => b.right - b.left)) + 10;
+    rader.forEach(({ rad, data, linjer }) => {
       const celler = egna(rad);
       dolj(celler[t.nasta]);
       if (flytt) skjut(celler[t.namn], celler.slice(t.namn + 1, t.ankare + 1), flytt);
-      sattCeller(rad, data, [k], false, start, t.klass);
+      begransaNamn(rad, start - 10 - klassBredd);
+      sattCeller(rad, data, [k], false, start, t.klass, linjer);
     });
   }
 
@@ -648,45 +725,121 @@
 
   // ---------- Bred tabell: alla kolumner bredvid varandra ----------
 
+  const LUFT = 16;             // mellan kolumner
+  const MINST_NAMN = 270;      // längre namn än så får kortas
+  const MINST_KLUBB = 120;     // den bredaste av Tjings kolumner kortas som mest hit
+  const PILAR = 56;            // plats för pilarna när alla våra kolumner inte ryms
+
   function placera(rader, t, kolumner) {
-    const LUFT = 12;
-    const bredd = kolumner.reduce((summa, k) => summa + k.bredd, 0);
     const rutor = i => rader.map(r => textRuta(egna(r.rad)[i])).filter(Boolean);
     const forsta = rader[0].rad.getBoundingClientRect();
+    const rubriker = egnaRubriker(t.huvud).filter(textRuta);
 
-    let vanster = Math.max(...rutor(t.ankare).map(b => b.right));
+    // Tjings kolumner från namnet till och med den som våra ska stå efter
+    const kol = [];
+    for (let i = t.namn; i <= t.ankare; i++) {
+      const r = rutor(i);
+      if (r.length) kol.push({ i, vanster: Math.min(...r.map(b => b.left)), hoger: Math.max(...r.map(b => b.right)), rubriker: [] });
+    }
+    rader.forEach(r => {   // spelarnas namn under lagnamnet behöver också plats
+      if (r.namnlista) kol[0].hoger = Math.max(kol[0].hoger, r.namnlista.getBoundingClientRect().right);
+    });
     let hoger = t.nasta < 0 ? forsta.right : Math.min(...rutor(t.nasta).map(b => b.left));
 
-    // Rubrikerna i den breda tabellen kan vara bredare än värdena under
-    const rubriker = egnaRubriker(t.huvud).filter(textRuta);
-    const x = Math.min(...rutor(t.ankare).map(b => b.left));
-    const avstand = rubriker.map(r => { const b = textRuta(r); return b ? Math.abs(b.left - x) : Infinity; });
-    const rubrikIndex = avstand.indexOf(Math.min(...avstand));
-    // Hela elementet räknas, så att sorteringspilen får plats
-    const inre = [...rubriker[rubrikIndex].children].map(c => c.getBoundingClientRect().right);
-    vanster = Math.max(vanster, textRuta(rubriker[rubrikIndex]).right, ...inre.filter(r => r < hoger));
-    const nasta = rubriker.slice(rubrikIndex + 1).map(textRuta).find(Boolean);
-    if (nasta) hoger = Math.min(hoger, nasta.left);
-
-    // Räcker inte luckan flyttas kolumnerna till vänster om den, på namnets bekostnad
-    const flytt = Math.ceil(Math.max(0, bredd + 2 * LUFT - (hoger - vanster)));
-    const start = Math.round(vanster + LUFT - flytt);
-
-    rader.forEach(({ rad, data }) => {
-      const celler = egna(rad);
-      if (flytt) skjut(celler[t.namn], celler.slice(t.namn + 1, t.ankare + 1), flytt);
-      sattCeller(rad, data, kolumner, true, start, t.klass);
+    // Vilken rubrik hör till vilken kolumn? Rubriken kan vara bredare än värdena.
+    rubriker.forEach(r => {
+      const b = textRuta(r);
+      if (b.left >= hoger - 2) return;
+      const narmast = kol.reduce((a, k) => (Math.abs(k.vanster - b.left) < Math.abs(a.vanster - b.left) ? k : a));
+      if (b.right >= hoger - 2 && Math.abs(narmast.vanster - b.left) > 60) { hoger = Math.min(hoger, b.left); return; }
+      narmast.rubriker.push(r);
     });
+    const namnX = kol[0].vanster;
+    kol.forEach(k => k.rubriker.forEach(r => {
+      const b = textRuta(r);
+      const bilder = [...r.querySelectorAll('svg, img')].map(x => x.getBoundingClientRect()).filter(x => x.width > 0 && x.right < hoger);
+      k.vanster = Math.min(k.vanster, b.left, ...bilder.map(x => x.left));
+      k.hoger = Math.max(k.hoger, b.right, ...bilder.map(x => x.right));   // även sorteringspilen
+    }));
+    kol.forEach(k => { k.bredd = k.hoger - k.vanster; });
+    const mitten = kol.slice(1);
+    const storst = mitten.reduce((a, k) => (!a || k.bredd > a.bredd ? k : a), null);
 
-    if (flytt) {
-      const namnX = textRuta(egna(rader[0].rad)[t.namn]).left;
-      const mitten = rubriker.slice(0, rubrikIndex + 1).filter(r => (textRuta(r)?.left || 0) > namnX + 40);
-      skjut(null, mitten, flytt);
+    // Så mycket plats kan våra kolumner få utan att namnet klipps
+    const namnBredd = Math.min(kol[0].hoger - namnX, MINST_NAMN) + 4;   // lite marginal mot avrundning
+    const krymp = storst ? Math.max(0, storst.bredd - MINST_KLUBB) : 0;
+    const plats = hoger - namnX - namnBredd - mitten.reduce((summa, k) => summa + k.bredd + LUFT, 0) + krymp - 2 * LUFT;
+    const summa = lista => lista.reduce((a, k) => a + k.bredd, 0);
+
+    // Ryms inte alla blir det sidor att bläddra mellan
+    let sidor = [kolumner];
+    if (summa(kolumner) > plats) {
+      sidor = [[]];
+      kolumner.forEach(k => {
+        const sist = sidor[sidor.length - 1];
+        if (sist.length && summa(sist) + k.bredd > plats - PILAR) sidor.push([k]);
+        else sist.push(k);
+      });
     }
-    ritaRubriker(t, kolumner, start);
+    bredSida = Math.min(bredSida, sidor.length - 1);
+    const visas = sidor[bredSida];
+    const vara = Math.max(...sidor.map(summa)) + (sidor.length > 1 ? PILAR : 0);
+
+    // Packa från höger, men flytta ingen kolumn mer än den behöver
+    let kant = hoger - LUFT - vara;
+    const start = Math.round(Math.min(kant, kol[kol.length - 1].hoger + LUFT));
+    kant = start;
+    if (storst) {
+      const behov = mitten.reduce((summa2, k) => summa2 + k.bredd + LUFT, 0) + namnBredd + LUFT - (start - namnX);
+      storst.ny = behov > 0 ? Math.max(MINST_KLUBB, Math.floor(storst.bredd - behov)) : storst.bredd;
+    }
+    for (let n = mitten.length - 1; n >= 0; n--) {
+      const k = mitten[n];
+      const bredd = k.ny ?? k.bredd;
+      k.flytt = Math.max(0, Math.ceil(k.vanster + bredd + LUFT - kant));
+      kant = k.vanster - k.flytt;
+    }
+    const namnKant = kant - LUFT / 2;
+
+    rader.forEach(({ rad, data, linjer }) => {
+      const celler = egna(rad);
+      if (egna(rad)[t.namn]?.getBoundingClientRect().right > namnKant) {
+        const cell = celler[t.namn];
+        const px = Math.ceil(cell.getBoundingClientRect().right - namnKant);
+        korta(cell, namnKant);
+        if (px > 0) skjut(cell, [], px);
+      }
+      begransaNamn(rad, namnKant);
+      mitten.forEach(k => {
+        const cell = celler[k.i];
+        if (!cell) return;
+        if (k.ny < k.bredd) korta(cell, k.vanster + k.ny);
+        if (k.flytt) skjut(null, [cell], k.flytt);
+      });
+      sattCeller(rad, data, visas, true, start, t.klass, linjer);
+    });
+    mitten.forEach(k => { if (k.flytt) skjut(null, k.rubriker, k.flytt); });
+    ritaRubriker(t, visas, start, sidor.length, vara);
   }
 
-  function sattCeller(rad, data, kolumner, bred, start, klassIndex) {
+  // Kortar texter som sticker ut till höger om gränsen, med hela texten i en bubbla
+  function korta(cell, grans) {
+    const noder = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    const element = new Set();
+    while (noder.nextNode()) if (noder.currentNode.data.trim() && !svavar(noder.currentNode)) element.add(noder.currentNode.parentElement);
+    element.forEach(el => {
+      const ruta = textRuta(el);
+      if (!ruta || ruta.right <= grans + 0.5) return;
+      satt(el, 'display', 'block');
+      satt(el, 'max-width', Math.floor(grans - ruta.left) + 'px');
+      satt(el, 'overflow', 'hidden');
+      satt(el, 'text-overflow', 'ellipsis');
+      satt(el, 'white-space', 'nowrap');
+      if (!el.title) { el.title = synligText(el); el.dataset.xkTitel = ''; }
+    });
+  }
+
+  function sattCeller(rad, data, kolumner, bred, start, klassIndex, linjer) {
     if (getComputedStyle(rad).position === 'static') rad.style.position = 'relative';
     const nya = byggCeller(data, kolumner);
     kopieraText(egna(rad)[klassIndex] || rad, nya);   // samma typsnitt som klassen i raden
@@ -697,13 +850,104 @@
       holder = nya;
       rad.insertBefore(holder, egna(rad).pop());
     }
+    holder.style.top = rad.querySelector(':scope > .xk-lagnamn') ? LAGRAD + 'px' : '';
     holder.style.left = start - Math.round(rad.getBoundingClientRect().left) + 'px';
+    if (linjer) { passaLinjer(holder, linjer); return; }
+    holder.style.removeProperty('--xk-y');
     // Lag med tre eller fler: tätare rader, och högre rad bara om det ändå inte räcker
     const antal = Math.max(...[...holder.children].map(c => c.children.length));
     const hojd = rad.clientHeight;
     const radhojd = antal < 3 ? 30 : Math.max(20, Math.min(30, Math.floor((hojd - 12) / antal)));
     holder.style.setProperty('--xk-radhojd', radhojd + 'px');
     if (antal * radhojd > hojd) satt(rad, 'min-height', antal * radhojd + 8 + 'px');
+  }
+
+  // Visar Tjing bara lagnamnet skrivs spelarna under det, en rad var. Ligger utanför
+  // radens egen layout, och värdena hamnar mitt för rätt namn precis som när Tjing
+  // själv listar spelarna.
+  const NAMNRAD = 20;
+
+  const LAGRAD = 22;
+
+  // Listar Tjing bara spelarna skrivs lagnamnet ovanför dem. Hela raden får luft
+  // upptill, så att Tjings egna kolumner följer med sina spelare.
+  function ritaLagnamn(r, t) {
+    let el = r.rad.querySelector(':scope > .xk-lagnamn');
+    const namn = r.data?.namn;
+    const upprepar = namn && r.data.alla.every(p => namn.includes(p.namn));   // t.ex. "Bo Ek & Eva Al"
+    if (!namn || r.lagSyns || upprepar) { el?.remove(); return; }
+    if (!el) {
+      el = skapa('xk-lagnamn', 'xk-lagnamn');
+      r.rad.insertBefore(el, egna(r.rad).pop());
+    }
+    if (el.textContent !== namn) el.textContent = namn;
+    if (getComputedStyle(r.rad).position === 'static') r.rad.style.position = 'relative';
+    const stil = getComputedStyle(r.rad);
+    const hojd = r.rad.getBoundingClientRect().height;
+    satt(r.rad, 'box-sizing', 'border-box');
+    satt(r.rad, 'padding-top', parseFloat(stil.paddingTop) + LAGRAD + 'px');
+    satt(r.rad, 'min-height', hojd + LAGRAD + 'px');
+    kopieraText(r.linjer[0], el);
+
+    // Första spelarens hela rad, med bild och allt
+    let forsta = r.linjer[0];
+    while (forsta.parentElement !== r.rad && !(r.linjer[1] && forsta.parentElement.contains(r.linjer[1]))
+      && !egna(r.rad).includes(forsta.parentElement)) forsta = forsta.parentElement;
+    const f = forsta.getBoundingClientRect(), ruta = r.rad.getBoundingClientRect();
+    el.style.maxWidth = '';
+    el.style.left = Math.round(f.left - ruta.left) + 'px';
+    el.style.top = Math.round(Math.max(3, f.top - ruta.top - 21)) + 'px';
+    begransaNamn(r.rad, t.bred ? Infinity : textRuta(egna(r.rad)[t.ankare])?.left - 10);
+  }
+
+  function ritaNamn(rader, t) {
+    rader.forEach(r => {
+      if (r.linjer && !r.namnlista) { ritaLagnamn(r, t); return; }
+      let lista = r.rad.querySelector(':scope > .xk-namnlista');
+      const cell = egna(r.rad)[t.namn];
+      const namn = (r.data?.personer || []).map(p => p.namn);
+      if (namn.length === 0 || !textRuta(cell)) { lista?.remove(); return; }
+      if (!lista || lista.dataset.namn !== namn.join('|')) {
+        lista?.remove();
+        lista = skapa('xk-namnlista', 'xk-namnlista');
+        lista.dataset.namn = namn.join('|');
+        namn.forEach(n => lista.append(skapa('span', 'xk-spelare', n)));
+        r.rad.insertBefore(lista, egna(r.rad).pop());
+      }
+      if (getComputedStyle(r.rad).position === 'static') r.rad.style.position = 'relative';
+      kopieraText(cell, lista);
+      lista.style.maxWidth = '';
+
+      const lagrad = textRuta(cell);
+      const hojd = Math.max(22, lagrad.bottom - lagrad.top);
+      const allt = hojd + namn.length * NAMNRAD;
+      if (r.rad.clientHeight < allt + 16) satt(r.rad, 'min-height', allt + 16 + 'px');
+      const ruta = r.rad.getBoundingClientRect(), nu = textRuta(cell);
+      const topp = ruta.top + (ruta.height - allt) / 2;
+      satt(cell, 'transform', `translateY(${(topp + hojd / 2 - (nu.top + nu.bottom) / 2).toFixed(1)}px)`);
+      lista.style.left = Math.round(nu.left - ruta.left) + 'px';
+      lista.style.top = Math.round(topp + hojd - ruta.top) + 'px';
+      r.namnlista = lista;
+      r.linjer = [...lista.children];
+      begransaNamn(r.rad, t.bred ? Infinity : textRuta(egna(r.rad)[t.ankare])?.left - 10);
+    });
+  }
+
+  function begransaNamn(rad, grans) {
+    const lista = rad.querySelector(':scope > .xk-namnlista, :scope > .xk-lagnamn');
+    if (lista && Number.isFinite(grans)) lista.style.maxWidth = Math.max(40, Math.floor(grans - lista.getBoundingClientRect().left)) + 'px';
+  }
+
+  // Varje värde mitt för sin spelare
+  function passaLinjer(holder, linjer) {
+    const mitt = el => { const r = textRuta(el); return r ? (r.top + r.bottom) / 2 : null; };
+    const mal = linjer.map(mitt);
+    const steg = mal.length > 1 ? (mal[mal.length - 1] - mal[0]) / (mal.length - 1) : 30;
+    holder.style.setProperty('--xk-radhojd', steg.toFixed(2) + 'px');
+    holder.style.setProperty('--xk-y', '0px');
+    const varden = [...holder.querySelectorAll('.xk-cell:not(.xk-snitt)')].pop()?.children;
+    const nu = varden && mitt(varden[0]);
+    if (nu != null) holder.style.setProperty('--xk-y', (mal[0] - nu).toFixed(2) + 'px');
   }
 
   function skjut(namn, celler, px) {
@@ -714,9 +958,9 @@
     celler.forEach(c => satt(c, 'transform', `translateX(-${px}px)`));
   }
 
-  function ritaRubriker(t, kolumner, start) {
+  function ritaRubriker(t, kolumner, start, antalSidor, bredd) {
     let el = t.huvud.querySelector(':scope > .xk-rubriker');
-    const signatur = kolumner.map(k => k.id + pil(k)).join();
+    const signatur = [bredSida, antalSidor, ...kolumner.map(k => k.id + pil(k))].join();
     if (!el || el.dataset.signatur !== signatur) {
       el?.remove();
       el = skapa('xk-rubriker', 'xk-rubriker xk-bred');
@@ -727,12 +971,29 @@
         r.title = k.namn;
         el.append(r);
       });
+      if (antalSidor > 1) {
+        const nav = skapa('div', 'xk-blad');
+        const knapp = (tecken, namn, steg, aktiv) => {
+          const b = skapa('button', 'xk-pil');
+          b.type = 'button';
+          b.append(ikon(tecken, 'xk-chevron'));
+          b.title = namn;
+          b.setAttribute('aria-label', namn);
+          b.disabled = !aktiv;
+          b.addEventListener('click', e => { e.stopPropagation(); bredSida += steg; rita(); });
+          nav.append(b);
+        };
+        knapp('M10 3 5 8l5 5', 'Föregående kolumner', -1, bredSida > 0);
+        knapp('M6 3l5 5-5 5', 'Fler kolumner', 1, bredSida < antalSidor - 1);
+        el.append(nav);
+      }
       t.huvud.append(el);
     }
     if (getComputedStyle(t.huvud).position === 'static') t.huvud.style.position = 'relative';
     const mall = egnaRubriker(t.huvud).filter(textRuta).pop();
     kopieraText(mall, el);
     el.style.left = start - Math.round(t.huvud.getBoundingClientRect().left) + 'px';
+    el.style.width = Math.round(bredd) + 'px';
     justeraHojd(el, mall);
   }
 

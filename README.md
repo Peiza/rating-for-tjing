@@ -7,6 +7,7 @@ Inofficiellt webbläsartillägg som visar både PDGA-rating och Tjing-rating i s
 - Sortera på rating, högst eller lägst först
 - Visa skillnaden mellan PDGA-rating och Tjing-rating
 - Visa lagets snittrating i lagtävlingar
+- Visa både lagnamn och spelarnamn i lagtävlingar, även när Tjing bara visar det ena
 
 ![Exempel med påhittade spelare](docs/skarmbild.png)
 
