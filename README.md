@@ -10,7 +10,13 @@ Inofficiellt webbläsartillägg som visar både PDGA-rating och Tjing-rating i s
 - Visa lagets snittrating i lagtävlingar
 - Visa både lagnamn och spelarnamn i lagtävlingar, även när Tjing bara visar det ena
 
-![Exempel med påhittade spelare](docs/skarmbild.png)
+**Spelarlista, sorterad på PDGA-rating**
+
+![Spelarlista med PDGA-rating och Tjing-rating, påhittade spelare](docs/spelarlista.png)
+
+**Laglista med lagnamn, spelare och lagets snitt**
+
+![Laglista med rating för varje spelare, påhittade lag](docs/laglista.png)
 
 ## Installera för hand
 
