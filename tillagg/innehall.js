@@ -8,7 +8,12 @@
   const OMFORSOK  = 30 * 1000;       // vänta minst så här länge efter fel/okänd rad
 
   let val = { ...STANDARDVAL };
-  const observator = new MutationObserver(planera);
+  // Ändrat utseende utanför listan, t.ex. ett sidhuvud som följer med när man skrollar, rör oss inte
+  const observator = new MutationObserver(andringar => {
+    const yta = tabellYta?.isConnected ? tabellYta : null;
+    const angar = m => m.type !== 'attributes' || !yta || yta.contains(m.target) || m.target.contains(yta);
+    if (andringar.some(angar)) planera();
+  });
   const cache = new Map();           // nyckel -> { tid, laddar, anmalningar }
   let timer = null;
   let tabellYta = null;              // Tjings tabell, med rubrikrad och rader
@@ -360,12 +365,22 @@
   }
 
   function rita() {
+    // Raderna återställs och ritas om i samma steg. Utan det här tror webbläsaren att
+    // innehållet ovanför har flyttats och skrollar sidan för att kompensera.
+    const rot = document.documentElement;
+    const x = scrollX, y = scrollY;
+    const ankring = rot.style.getPropertyValue('overflow-anchor');
+    rot.style.setProperty('overflow-anchor', 'none');
     try {
       ritaOm();
     } catch (e) {
       console.warn('[Rating for Tjing]', e);
       rensa();
     } finally {
+      document.body.offsetHeight;
+      if (scrollX !== x || scrollY !== y) scrollTo({ left: x, top: y, behavior: 'instant' });
+      if (ankring) rot.style.setProperty('overflow-anchor', ankring);
+      else rot.style.removeProperty('overflow-anchor');
       observator.takeRecords();   // våra egna ändringar ska inte väcka oss igen
     }
   }
