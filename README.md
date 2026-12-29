@@ -1,17 +1,32 @@
-<img src="butik/rating-for-tjing-ikon.svg" alt="" width="96">
+<img src="docs/ikon.svg" alt="" width="96">
 
-# Rating for Tjing
+# Rating for Tjing (unofficial)
 
-Inofficiellt webbläsartillägg som visar PDGA-rating bredvid Tjing-ratingen i spelar- och laglistor på tjing.se, och låter dig sortera på den. Utan koppling till Tjing eller PDGA.
+Inofficiellt webbläsartillägg som visar PDGA-rating i spelar- och laglistor på tjing.se och låter dig sortera på den. Utan koppling till Tjing eller PDGA.
 
 ![Exempel med påhittade spelare](docs/skarmbild.png)
 
-## Prova
-1. Ladda ner projektet med **Code → Download ZIP** och packa upp det.
-2. Öppna `chrome://extensions` och slå på **Utvecklarläge**.
-3. Välj **Läs in okomprimerat tillägg** och peka på mappen `tillagg`.
+## Installera för hand
 
-## Innehåll
-- `tillagg/` – själva tillägget. Zippa innehållet i mappen när du laddar upp till butiken.
-- `docs/` – [integritetspolicyn](https://peiza.github.io/rating-for-tjing/), publicerad med GitHub Pages.
-- `butik/` – bilder, ikon och texter till Chrome Web Store.
+Ladda först ner projektet med **Code → Download ZIP** och packa upp det.
+
+### Chrome och Edge på dator
+1. Öppna `chrome://extensions` (i Edge `edge://extensions`).
+2. Slå på **Utvecklarläge**.
+3. Välj **Läs in okomprimerat tillägg** och peka på mappen `tillagg`.
+4. Låt mappen ligga kvar. Tas den bort slutar tillägget att fungera.
+
+### Firefox på dator
+1. Öppna `about:debugging#/runtime/this-firefox`.
+2. Välj **Läs in tillfälligt tillägg** och peka på filen `tillagg/manifest.json`.
+
+I Firefox försvinner ett tillägg som installerats så här när webbläsaren stängs.
+
+### Uppdatera
+Tillägg som installerats för hand uppdateras inte av sig själva. Ladda ner den nya versionen, ersätt filerna i mappen och klicka på uppdateringspilen på tilläggssidan.
+
+## Använda
+Öppna spelar- eller laglistan i en tävling på tjing.se. Klicka på en rubrik för att sortera. Klicka på tilläggets ikon för att välja kolumner.
+
+## Integritet
+Tillägget skickar inget till utvecklaren. Läs [integritetspolicyn](https://peiza.github.io/rating-for-tjing/).
