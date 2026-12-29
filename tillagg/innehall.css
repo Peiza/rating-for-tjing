@@ -25,6 +25,27 @@
 .xk-blad { display: flex !important; margin-left: auto; pointer-events: auto; border-radius: 6px; overflow: hidden; }
 .xk-blad .xk-pil { width: 24px; height: 28px; flex: none; }
 
+/* Resultatsidan: högerställda kolumner, och på små skärmar en egen rad under namnet */
+.xk-hoger .xk-rubrik { flex-direction: row-reverse; padding: 0 4px; }
+.xk-hoger .xk-sortpil { margin: 0 8px 0 0; }
+.xk-under { position: absolute !important; right: 12px; display: block !important; pointer-events: none; text-align: left; visibility: visible !important; opacity: 1 !important; }
+.xk-linje { display: flex !important; gap: 10px; height: 19px; align-items: baseline; font-size: 13px; line-height: 19px; color: #5f6275; white-space: nowrap; }
+.xk-linje .xk-spelare { flex: 0 1 auto; min-width: 0; margin-right: auto; font-size: 13px; line-height: 19px; }
+.xk-del { flex: none; }
+.xk-tal { color: #2f323c; }
+
+/* R-ikonen före rating, som på Tjing */
+.xk-rtext { display: inline-flex !important; align-items: center; }
+.xk-r { width: 12px; height: 12px; flex: none; margin-right: 4px; }
+.xk-romb { width: 15px; height: 15px; }
+.xk-r path { fill: currentColor; fill-rule: evenodd; stroke: none; }
+.xk-del .xk-r { display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }
+.xk-del .xk-romb { width: 12px; height: 12px; vertical-align: -2px; }
+
+/* PDGA-rating länkar till pdga.com */
+.xk-lank { font: inherit !important; letter-spacing: inherit !important; color: inherit !important; text-decoration: none !important; cursor: pointer; pointer-events: auto; }
+.xk-lank:hover, .xk-lank:focus-visible { text-decoration: underline !important; }
+
 /* Sorterbara rubriker */
 .xk-sort { cursor: pointer; pointer-events: auto; }
 .xk-rubriker .xk-sort { align-self: stretch; display: flex !important; align-items: center; justify-content: flex-start; }
@@ -40,7 +61,7 @@
 
 /* Tjings övergångar ska inte animera våra element */
 .xk-celler, .xk-rubriker, .xk-nav, .xk-etikett,
-.xk-namnlista, .xk-lagnamn, .xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }
+.xk-namnlista, .xk-lagnamn, .xk-under, .xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }
 
 /* Tjings regler för rader och rubriker ska inte kunna dölja våra kolumner */
 .xk-celler, .xk-cell, .xk-varde, .xk-rubriker, .xk-rubrik { visibility: visible !important; opacity: 1 !important; }
