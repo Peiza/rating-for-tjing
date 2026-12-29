@@ -49,10 +49,8 @@
     return {
       namn:     normalisera(lag ? a.team?.name : `${a.user?.firstName || ''} ${a.user?.lastName || ''}`),
       klass:    [a.division?.type, a.division?.name].map(normalisera).filter(Boolean),
-      // Samma ordning som Tjing visar lag i: lägst Tjing-rating först, de utan rating sist
       personer: users.filter(Boolean)
         .map(u => ({ ...u.profile, namn: normalisera(`${u.firstName || ''} ${u.lastName || ''}`) }))
-        .sort((a, b) => (a.tjingRating || Infinity) - (b.tjingRating || Infinity) || 0)
     };
   }
 
@@ -125,12 +123,31 @@
     const p = [...el.querySelectorAll('p')];
     return (p.length ? p : [el]).map(x => synligText(x) || x.textContent.trim()).join('|');
   };
-  // Lag: Tjing visar bara två siffror, lagets lägsta och högsta Tjing-rating
+  // Tjing visar Tjing-rating i vissa tävlingar och PDGA-rating i andra. För lag
+  // visas bara två siffror, lagets lägsta och högsta.
   const harRatingen = (cell, r) => {
-    const alla = r.personer.map(p => String(p.tjingRating || '-'));
-    const med = r.personer.map(p => p.tjingRating).filter(Boolean);
-    return [alla.join('|'), `${med[0]}|${med[med.length - 1]}`].includes(ratingText(cell));
+    const text = ratingText(cell);
+    return ['tjingRating', 'pdgaRating'].some(falt => {
+      const med = r.personer.map(p => p[falt]).filter(Boolean);
+      if (!med.length) return false;
+      return text === r.personer.map(p => String(p[falt] || '-')).join('|')
+        || (r.personer.length > 1 && text === `${Math.min(...med)}|${Math.max(...med)}`);
+    });
   };
+
+  // Vilken rating Tjing själv visar i listan, enligt rubriken: "PDGA" eller "Tjing"
+  // ("PDGA#" är numret). I den smala tabellen kan rubriken ligga på en annan sida.
+  function visadRating(huvud, bred) {
+    if (!huvud) return null;
+    const synliga = [], dolda = [];
+    const noder = document.createTreeWalker(huvud, NodeFilter.SHOW_TEXT);
+    while (noder.nextNode()) {
+      const el = noder.currentNode.parentElement;
+      const rubrik = normalisera(noder.currentNode.data).match(/^\W*(pdga|tjing)$/i);
+      if (rubrik && !el.closest('[class*="xk-"]')) (textRuta(el) ? synliga : dolda).push(rubrik[1].toLowerCase());
+    }
+    return synliga[0] || (bred ? null : dolda[0]) || null;
+  }
 
   // Samma namn kan finnas flera gånger: skilj på klass, PDGA-nummer och Tjing-rating.
   // Går det ändå inte att avgöra visas hellre ingenting än fel persons uppgifter.
@@ -182,7 +199,7 @@
         const cell = egna(rad)[i];
         if (!data || !textRuta(cell)) return;   // Tjing har dolda kolumner kvar i sidan
         if (data.klass.includes(synligText(cell))) klassTraff[i]++;
-        if (data.personer.some(p => p.tjingRating) && harRatingen(cell, data)) ratingTraff[i]++;
+        if (harRatingen(cell, data)) ratingTraff[i]++;
       });
     }
     const basta = lista => (Math.max(...lista) > 0 ? lista.indexOf(Math.max(...lista)) : -1);
@@ -195,8 +212,8 @@
     if (bred) ankare = rating > namn ? rating : klass;
     else ankare = synlig.slice(0, synlig.lastIndexOf(true)).lastIndexOf(true);
     if (ankare <= namn) ankare = namn + 1;
-    const harRating = rating > namn || (!bred && !!huvud && egnaRubriker(huvud).some(r => textRuta(r) && /^\s*tjing/i.test(r.textContent)));
-    return { huvud, bred, namn, klass, ankare, nasta: synlig.indexOf(true, ankare + 1), harRating };
+    const harRating = rating > namn || (!bred && !!huvud && egnaRubriker(huvud).some(r => textRuta(r) && /^\W*(tjing|pdga)\s*$/i.test(synligText(r))));
+    return { visar: visadRating(huvud, bred), huvud, bred, namn, klass, ankare, nasta: synlig.indexOf(true, ankare + 1), harRating };
   }
 
   // Rubrikerna kan ligga direkt i rubrikraden eller i ett element för sig
@@ -341,7 +358,15 @@
     // Allt sker i samma steg, så inget hinner blinka till.
     aterstall();
     const tabell = lasTabell(rader);
-    const kolumner = valda.map(k => (tabell.bred ? { ...k, bredd: rubrikBredd(k.rubrik, tabell.huvud) } : k));
+    // Lägg till den rating som saknas, inte den som Tjing redan visar
+    const saknade = valda.filter(k => !k.rating || k.rating !== tabell.visar);
+    // Här är det meningen att inget extra syns, så då behövs ingen ledtråd i konsolen
+    if (saknade.length === 0 || (!tabell.bred && innerWidth < 1000)) post.felsokt = true;
+    if (saknade.length === 0) { egenSida = -1; sortering = null; rensa(); return; }
+    // Lag: samma ordning som Tjings siffror, lägst först och de utan rating sist
+    const falt = tabell.visar === 'pdga' ? 'pdgaRating' : 'tjingRating';
+    rader.forEach(r => r.data?.personer.sort((a, b) => (a[falt] || Infinity) - (b[falt] || Infinity) || 0));
+    const kolumner = saknade.map(k => (tabell.bred ? { ...k, bredd: rubrikBredd(k.rubrik, tabell.huvud) } : k));
     if (sortering && (sortering.eventId !== sida.eventId || !kolumner.some(k => k.id === sortering.id))) sortering = null;
     aktuelltEvent = sida.eventId;
     if (tabell.huvud) {

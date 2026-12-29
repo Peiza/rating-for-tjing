@@ -2,7 +2,11 @@
 
 # Rating for Tjing (unofficial)
 
-Inofficiellt webbläsartillägg som visar PDGA-rating i spelar- och laglistor på tjing.se och låter dig sortera på den. Utan koppling till Tjing eller PDGA.
+Inofficiellt webbläsartillägg som visar både PDGA-rating och Tjing-rating i spelar- och laglistor på tjing.se. Tjing visar bara den ena, och tillägget lägger till den som saknas. Utan koppling till Tjing eller PDGA.
+
+- Sortera på rating, högst eller lägst först
+- Visa skillnaden mellan PDGA-rating och Tjing-rating
+- Visa lagets snittrating i lagtävlingar
 
 ![Exempel med påhittade spelare](docs/skarmbild.png)
 

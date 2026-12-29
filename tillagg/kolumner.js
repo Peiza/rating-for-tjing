@@ -5,13 +5,17 @@
 //   bredd     = cellens bredd på små skärmar. I den breda tabellen mäts den efter rubriken.
 //   tal(p)    = värdet för en person: det som sorteras på. Lag sorteras på snittet.
 //   visa(tal) = hur talet skrivs ut
+//   rating    = vilken rating kolumnen visar. Döljs när Tjing redan visar samma rating.
 //   lagsnitt  = visas bara i laglistor, som ett enda värde: lagets snitt
 //   grupp     = bara en kolumn per grupp kan vara vald åt gången
 const medTecken = d => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0');
 
 const KOLUMNER = [
-  { id: 'pdgaRating', namn: 'PDGA-rating', rubrik: 'PDGA-rating', bredd: 58, standard: true,
+  { id: 'pdgaRating', namn: 'PDGA-rating', rubrik: 'PDGA-rating', bredd: 58, standard: true, rating: 'pdga',
     tal: p => p.pdgaRating || null,
+    visa: String },
+  { id: 'tjingRating', namn: 'Tjing-rating', rubrik: 'Tjing-rating', bredd: 58, standard: true, rating: 'tjing',
+    tal: p => p.tjingRating || null,
     visa: String },
   { id: 'skillnad', namn: 'Skillnad (PDGA minus Tjing)', namnSmal: 'PDGA minus Tjing', rubrik: 'PDGA−Tjing', bredd: 58,
     grupp: 'skillnad',
