@@ -44,3 +44,6 @@ Tillägg som installerats för hand uppdateras inte av sig själva. Ladda ner de
 
 ## Integritet
 Tillägget skickar inget till utvecklaren. Läs [integritetspolicyn](https://peiza.github.io/rating-for-tjing/).
+
+## Stöd
+Gillar du tillägget? [Bjud mig på en kaffe på Ko-fi](https://ko-fi.com/peiza). Det är helt frivilligt och låser inte upp något.

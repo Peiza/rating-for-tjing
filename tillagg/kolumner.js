@@ -26,8 +26,8 @@ const KOLUMNER = [
     grupp: 'skillnad',
     tal: p => (p.pdgaRating && p.tjingRating ? p.tjingRating - p.pdgaRating : null),
     visa: medTecken },
-  { id: 'spelarnamn', namn: 'Både lagnamn och spelarnamn', lagsnitt: true, namnlista: true },
-  { id: 'snittPdga', namn: 'Lagets snitt, PDGA-rating', namnSmal: 'Snitt PDGA', rubrik: 'Snitt PDGA', bredd: 58, lagsnitt: true,
+  { id: 'spelarnamn', namn: 'Både lagnamn och spelarnamn', lagsnitt: true, namnlista: true, standard: true },
+  { id: 'snittPdga', namn: 'Lagets snitt, PDGA-rating', namnSmal: 'Snitt PDGA', rubrik: 'Snitt PDGA', bredd: 58, lagsnitt: true, standard: true,
     tal: p => p.pdgaRating || null,
     visa: String },
   { id: 'snittTjing', namn: 'Lagets snitt, Tjing-rating', namnSmal: 'Snitt Tjing', rubrik: 'Snitt Tjing', bredd: 58, lagsnitt: true,
@@ -55,12 +55,14 @@ const ENGELSKA = {
   "Fler kolumner": "More columns",
   "Välj kolumner": "Choose columns",
   "Bara i lagtävlingar": "Team events only",
+  "Visas i spelar-, lag- och resultatlistor på tjing.se. Ändringar syns direkt.": "Shown under Players, Teams and Results on tjing.se. Changes take effect right away.",
   "Språk": "Language",
+  "Bara den rating som Tjing inte redan visar läggs till.": "Adds only the rating Tjing doesn't show.",
+  "* efter ett snitt: någon i laget saknar rating.": "* after an average: a player has no rating.",
+  "Gillar du tillägget?": "Like the extension?",
+  "Bjud mig på en kaffe": "Buy me a coffee",
   "Automatiskt": "Automatic",
-  "Visas i spelar-, lag- och resultatlistor på tjing.se. Ändringar syns direkt.": "Shown in player, team and results lists on tjing.se. Changes take effect right away.",
-  "Tjing visar ibland Tjing-rating och ibland PDGA-rating. Tillägget lägger bara till den som saknas.": "Tjing shows either the Tjing rating or the PDGA rating. The extension only adds the missing one.",
-  "* efter ett snitt betyder att någon i laget saknar rating och inte är medräknad.": "* after an average means that someone on the team has no rating and is not included.",
-  "Inofficiellt tillägg, utan koppling till Tjing eller PDGA.": "Unofficial extension, not affiliated with Tjing or the PDGA."
+  "Inofficiellt tillägg, utan koppling till Tjing.": "Unofficial extension, not affiliated with Tjing."
 };
 
 let engelska = false;

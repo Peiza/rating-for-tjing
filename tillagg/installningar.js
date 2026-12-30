@@ -7,6 +7,7 @@ function rita(val) {
   document.documentElement.lang = engelska ? 'en' : 'sv';
   texter.forEach(([el, text]) => { el.textContent = oversatt(text); });
   sprakval.value = val.sprak;
+  sprakval.setAttribute('aria-label', oversatt(sprakval.dataset.etikett));
   form.replaceChildren();
   KOLUMNER.forEach((k, i) => {
     if (k.lagsnitt && !KOLUMNER[i - 1]?.lagsnitt) {
