@@ -4,6 +4,8 @@
 
 Inofficiellt webbläsartillägg som visar både PDGA-rating och Tjing-rating i spelar- och laglistor och i resultat på tjing.se. Tjing visar bara den ena, och tillägget lägger till den som saknas. Utan koppling till Tjing eller PDGA.
 
+**Installera:** [Chrome](https://chromewebstore.google.com/detail/rating-for-tjing-unoffici/bemgfpoibdokncaghpepgmmhnmbdgapk) · [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/rating-for-tjing-unoffic/mhmcilopbjkooaacnkfhjnmfeiklombo)
+
 - Sortera på rating, högst eller lägst först
 - Klicka på en PDGA-rating för att öppna spelarens sida på pdga.com
 - Visa skillnaden mellan PDGA-rating och Tjing-rating
@@ -20,7 +22,7 @@ Inofficiellt webbläsartillägg som visar både PDGA-rating och Tjing-rating i s
 
 ## Installera för hand
 
-Ladda först ner projektet med **Code → Download ZIP** och packa upp det.
+Behövs bara om du inte vill eller kan använda butikerna ovan. Ladda först ner projektet med **Code → Download ZIP** och packa upp det.
 
 ### Chrome och Edge på dator
 1. Öppna `chrome://extensions` (i Edge `edge://extensions`).
