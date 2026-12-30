@@ -8,7 +8,7 @@ Inofficiellt webbläsartillägg som visar både PDGA-rating och Tjing-rating i s
 
 - Sortera på rating, högst eller lägst först
 - Klicka på en PDGA-rating för att öppna spelarens sida på pdga.com
-- Se spelarnas rating i grupperna
+- Se spelarnas rating, lagnamn och lagets snitt i grupperna
 - Visa skillnaden mellan PDGA-rating och Tjing-rating
 - Visa lagets snittrating i lagtävlingar
 - Visa både lagnamn och spelarnamn i lagtävlingar, även när Tjing bara visar det ena

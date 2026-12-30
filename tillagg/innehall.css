@@ -37,6 +37,17 @@
 /* Grupperna: rating under klassen, i höjd med efternamnet */
 .xk-grupp { position: absolute !important; z-index: 1; display: flex !important; align-items: center; gap: 8px; white-space: nowrap; visibility: visible !important; opacity: 1 !important; }
 
+/* Lagets spelare under lagnamnet i ett gruppkort */
+.xk-laget { display: block !important; text-align: left; font-size: 14px !important; line-height: 21px !important; }
+.xk-lagrad { display: flex !important; justify-content: space-between; gap: 8px; height: 21px; line-height: 21px; }
+.xk-lagspelare { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #5f6275; }
+.xk-lagtal { display: flex !important; flex: none; gap: 8px; }
+
+/* Lagnamn och snitt på en rad */
+.xk-lagrubrik { justify-content: flex-start; gap: 10px; height: 21px; font-size: 14px !important; line-height: 21px !important; }
+.xk-grupp.xk-lagrubrik .xk-tal { min-width: 0; }
+.xk-lagrubrik .xk-stjarna { position: static; }
+
 /* Smal resultatsida med en spelare per rad: rating till höger om namnet */
 .xk-bredvid .xk-linje { position: absolute; right: 0; gap: 8px; }
 
@@ -51,6 +62,11 @@
 /* PDGA-rating länkar till pdga.com */
 .xk-lank { font: inherit !important; letter-spacing: inherit !important; color: inherit !important; text-decoration: none !important; cursor: pointer; pointer-events: auto; }
 .xk-lank:hover, .xk-lank:focus-visible { text-decoration: underline !important; }
+
+/* Raka kolumner: ikonen och talet har alltid lika bred plats */
+.xk-grupp .xk-tal, .xk-bredvid .xk-tal { display: inline-block !important; position: relative; min-width: var(--xk-tal, 0); text-align: right; font-variant-numeric: normal; }
+.xk-grupp .xk-r:not(.xk-romb), .xk-bredvid .xk-r:not(.xk-romb) { margin: 0 4px 0 1px; }
+.xk-stjarna { position: absolute; left: 100%; top: 0; font-size: 11px; }
 
 /* Sorterbara rubriker */
 .xk-sort { cursor: pointer; pointer-events: auto; }

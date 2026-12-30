@@ -561,16 +561,205 @@
     // Kortet är det närmaste elementet med någon mer text än spelarnas namn. Den texten är
     // klassen, som arrangören kan ha döpt till vad som helst. Finns det flera är det inget kort.
     return spelare.flatMap(s => {
-      for (let kort = s.ruta.parentElement, i = 0; kort && i < 6; i++, kort = kort.parentElement) {
-        const ovriga = [...kort.querySelectorAll('p')].filter(q => !namnrader.has(q) && normalisera(q.textContent));
-        if (!ovriga.length) continue;
-        const a = ovriga[0].getBoundingClientRect(), b = s.efternamn.getBoundingClientRect();
-        const arKlass = ovriga.length === 1 && a.left > b.left && a.top < b.bottom && a.bottom > kort.getBoundingClientRect().top;
-        return arKlass ? [{ ...s, kort, klass: ovriga[0] }] : [];
-      }
-      return [];
+      const kort = hittaKort(s.efternamn, namnrader);
+      return kort ? [{ ...s, ...kort }] : [];
     });
   }
+
+  function hittaKort(namnEl, namnrader) {
+    for (let kort = namnEl.parentElement, i = 0; kort && i < 7; i++, kort = kort.parentElement) {
+      const ovriga = [...kort.querySelectorAll('p')].filter(q => !namnrader.has(q) && normalisera(q.textContent));
+      if (!ovriga.length) continue;
+      const a = ovriga[0].getBoundingClientRect(), b = namnEl.getBoundingClientRect();
+      const arKlass = ovriga.length === 1 && a.left > b.left && a.top < b.bottom && a.bottom > kort.getBoundingClientRect().top;
+      return arKlass ? { kort, klass: ovriga[0] } : null;
+    }
+    return null;
+  }
+
+  // Kort där Tjing bara visar lagets namn
+  function hittaGrupplag(rader) {
+    const perNamn = new Map();
+    rader.filter(r => r.namn && r.personer.length).forEach(r => perNamn.set(r.namn, [...(perNamn.get(r.namn) || []), r]));
+    return [...document.querySelectorAll('p')].flatMap(p => {
+      const lika = perNamn.get(normalisera(p.textContent));
+      const kort = lika && textRuta(p) && hittaKort(p, new Set([p]));
+      if (!kort) return [];
+      const kod = normalisera(kort.klass.textContent).toLowerCase();
+      const iKlassen = lika.filter(r => r.klass.some(k => k.toLowerCase() === kod));
+      const lag = lika.length === 1 ? lika[0] : iKlassen.length === 1 ? iKlassen[0] : null;
+      return lag ? [{ namn: p, lag, ...kort }] : [];
+    });
+  }
+
+  // Lika bred plats för alla ratingtal, så att ikoner och siffror står i raka kolumner.
+  // Mäts i em, så att den stämmer oavsett textstorlek.
+  function talbredd(mall, personer) {
+    const stil = getComputedStyle(textElement(mall));
+    duk.font = `${stil.fontStyle} ${stil.fontWeight} 100px ${stil.fontFamily}`;
+    const tal = new Set(personer.flatMap(p => [p.pdgaRating, p.tjingRating]).filter(Boolean).map(String));
+    return (Math.max(0, ...[...tal].map(t => duk.measureText(t).width)) / 100 + 0.02).toFixed(3) + 'em';
+  }
+
+  // En persons rating i grupperna: PDGA, annars Tjing, tvärtom eller båda
+  function gruppRating(p, till) {
+    const har = [p.pdgaRating && 'pdga', p.tjingRating && 'tjing'].filter(Boolean);
+    const forst = val.grupper === 'tjing' ? har[har.length - 1] : har[0];
+    const visas = val.grupper === 'bada' && har.length ? ['pdga', 'tjing'] : [forst || 'pdga'];
+    visas.map(r => KOLUMNER.find(k => k.rating === r)).forEach(k => {
+      const del = skapa('span', 'xk-del');
+      // Saknas rating helt räcker ett streck
+      if (har.length) del.append(ikon(...R_IKON[k.rating]));
+      const tal = skapa('span', 'xk-tal');
+      tal.append(varde(k, p));
+      del.append(tal);
+      till.append(del);
+    });
+    till.title = `PDGA ${p.pdgaRating || '–'}, Tjing ${p.tjingRating || '–'}`;
+  }
+
+  // Byter bara ut elementet om något har ändrats
+  function laggIKort(kort, nytt, nummer) {
+    nytt.dataset.nr = nummer;
+    const el = kort.querySelector(`:scope > .xk-grupp[data-nr="${nummer}"]`);
+    if (getComputedStyle(kort).position === 'static') satt(kort, 'position', 'relative');
+    const utanStil = e => e.innerHTML.replace(/ style="[^"]*"/g, '');
+    if (el && el.className === nytt.className && utanStil(el) === utanStil(nytt) && el.title === nytt.title) return el;
+    el?.remove();
+    kort.append(nytt);
+    return nytt;
+  }
+
+  // Under klassen, i höjd med namnets rad
+  function placeraUnderKlass(el, kort, klass, rad) {
+    const ruta = kort.getBoundingClientRect(), k = klass.getBoundingClientRect();
+    el.style.right = Math.round(ruta.right - k.right) + 'px';
+    el.style.top = Math.round(rad.top - ruta.top) + 'px';
+    el.style.height = Math.round(rad.bottom - rad.top) + 'px';
+  }
+
+  const lagMedel = personer => Object.fromEntries(KOLUMNER.filter(k => k.rating).map(k => {
+    const medel = snitt({ personer }, k);
+    return [k.id, medel == null ? null : Math.round(medel)];
+  }));
+
+  function gruppSnitt(personer, till) {
+    const medel = lagMedel(personer);
+    gruppRating(medel, till);
+    // Stjärna om någon saknar rating. Den hänger utanför, så att siffrorna ändå står rakt.
+    till.querySelectorAll('.xk-del').forEach(del => {
+      const falt = del.querySelector('.xk-romb') ? 'pdgaRating' : 'tjingRating';
+      if (medel[falt] != null && personer.some(p => !p[falt])) del.querySelector('.xk-tal').append(skapa('span', 'xk-stjarna', '*'));
+    });
+    till.title = `${oversatt('Snitt')}\n` + personer.map(p => `${p.namn || '–'}: PDGA ${p.pdgaRating || '–'}, Tjing ${p.tjingRating || '–'}`).join('\n');
+  }
+
+  // Har kortets ram en fast höjd får den växa med kortet
+  function vaxRam(kort) {
+    for (let ram = kort.parentElement, inuti = kort, i = 0; ram && i < 2; i++, inuti = ram, ram = ram.parentElement) {
+      if (ram.getBoundingClientRect().bottom < inuti.getBoundingClientRect().bottom - 1) satt(ram, 'height', 'auto');
+    }
+  }
+
+  // Kort där Tjing visar spelarna: en rad ovanför dem med lagnamnet och lagets snitt
+  function lagradOver(kort, medlemmar, personer, rader) {
+    if (medlemmar.length < 2) return null;
+    const namn = medlemmar.map(m => m.namn);
+    const lag = val.spelarnamn && rader.find(r => r.lag && r.namn && namn.every(n => r.alla.some(p => p.namn === n)));
+    // Lagnamn som bara räknar upp spelarnas hela namn säger inget nytt
+    const lagnamn = lag && !namn.every(n => lag.namn.includes(n)) ? lag.namn : '';
+    if (!lagnamn && !val.gruppsnitt) return null;
+    const nytt = skapa('xk-grupp', 'xk-grupp xk-lagrubrik');
+    const text = skapa('span', 'xk-lagspelare', lagnamn || oversatt('Snitt'));
+    if (lagnamn) text.title = lagnamn;
+    nytt.append(text);
+    if (val.gruppsnitt) nytt.append(snittdel(personer.map((p, i) => ({ ...p, namn: namn[i] }))));
+    satt(kort, 'box-sizing', 'border-box');
+    satt(kort, 'padding-top', parseFloat(getComputedStyle(kort).paddingTop) + 24 + 'px');
+    satt(kort, 'height', 'auto');
+    vaxRam(kort);
+    const el = laggIKort(kort, nytt, 'lag');
+    kopieraText(medlemmar[0].efternamn, el);
+    return { el, placera: () => {
+      const ruta = kort.getBoundingClientRect(), bild = medlemmar[0].ruta.previousElementSibling.getBoundingClientRect();
+      el.style.left = Math.round(bild.left - ruta.left) + 'px';
+      el.style.right = Math.round(ruta.right - medlemmar[0].klass.getBoundingClientRect().right) + 'px';
+      el.style.top = Math.round(Math.min(bild.top, medlemmar[0].ruta.getBoundingClientRect().top) - 25 - ruta.top) + 'px';
+    } };
+  }
+
+  function snittdel(personer) {
+    const tal = skapa('span', 'xk-lagtal');
+    gruppSnitt(personer, tal);
+    return tal;
+  }
+
+  // Lagets snitt direkt efter lagnamnet, när det är Tjing som har skrivit namnet
+  function snittEfterNamn({ namn, lag, kort, klass }) {
+    const nytt = skapa('xk-grupp', 'xk-grupp xk-lagrubrik');
+    nytt.append(snittdel(lag.personer));
+    const el = laggIKort(kort, nytt, 'lag');
+    kopieraText(namn, el);
+    const sistaRaden = () => {
+      const r = document.createRange();
+      r.selectNodeContents(namn);
+      return [...r.getClientRects()].filter(q => q.width).pop();
+    };
+    const k = klass.getBoundingClientRect(), bredd = el.offsetWidth + 6;
+    let rad = sistaRaden();
+    const slut = rad.top >= k.bottom ? k.right : k.left - 10;
+    if (rad.right + 10 + bredd > slut) {
+      satt(namn, 'max-width', Math.max(40, Math.floor(slut - bredd - 10 - namn.getBoundingClientRect().left)) + 'px');
+      satt(namn, 'overflow', 'hidden');
+      satt(namn, 'text-overflow', 'ellipsis');
+      satt(namn, 'white-space', 'nowrap');
+      if (!namn.title) { namn.title = normalisera(namn.textContent); namn.dataset.xkTitel = ''; }
+      const hel = namn.getBoundingClientRect();
+      rad = { top: hel.top, bottom: hel.bottom, right: hel.right };
+    }
+    const ruta = kort.getBoundingClientRect();
+    el.style.left = Math.round(rad.right + 10 - ruta.left) + 'px';
+    el.style.top = Math.round((rad.top + rad.bottom) / 2 - 10.5 - ruta.top) + 'px';
+    return el;
+  }
+
+  function ritaGrupplag(l, nummer) {
+    const { namn, lag, kort, klass } = l;
+    if (!val.spelarnamn) {
+      // Bara lagets snitt
+      const nytt = skapa('xk-grupp', 'xk-grupp');
+      gruppSnitt(lag.personer, nytt);
+      const el = laggIKort(kort, nytt, nummer);
+      kopieraText(namn, el);
+      const k = klass.getBoundingClientRect();
+      placeraUnderKlass(el, kort, klass, { top: k.bottom + 4, bottom: k.bottom + 24 });
+      return [el];
+    }
+    const nytt = skapa('xk-grupp', 'xk-grupp xk-laget');
+    lag.personer.forEach(p => {
+      const rad = skapa('div', 'xk-lagrad'), tal = skapa('span', 'xk-lagtal');
+      const spelare = skapa('span', 'xk-lagspelare', p.namn || '–');
+      spelare.title = p.namn;
+      gruppRating(p, tal);
+      rad.append(spelare, tal);
+      nytt.append(rad);
+    });
+    const snittet = val.gruppsnitt && snittEfterNamn(l);
+    const el = laggIKort(kort, nytt, nummer);
+    kopieraText(namn, el);
+    const fore = kort.getBoundingClientRect(), stil = getComputedStyle(kort);
+    const under = Math.max(textRuta(namn).bottom, klass.getBoundingClientRect().bottom) - fore.top + 5;
+    satt(kort, 'box-sizing', 'border-box');
+    satt(kort, 'height', 'auto');
+    satt(kort, 'min-height', Math.ceil(under + nytt.children.length * GRUPPRAD + Math.max(8, parseFloat(stil.paddingBottom))) + 'px');
+    vaxRam(kort);
+    const ruta = kort.getBoundingClientRect(), text = textRuta(namn);
+    el.style.left = Math.round(text.left - ruta.left) + 'px';
+    el.style.right = Math.round(ruta.right - klass.getBoundingClientRect().right) + 'px';
+    el.style.top = Math.round(Math.max(text.bottom, klass.getBoundingClientRect().bottom) - ruta.top + 5) + 'px';
+    return snittet ? [el, snittet] : [el];
+  }
+  const GRUPPRAD = 21;
 
   // Rätt person, eller null om det inte går att avgöra vilken av flera namnar det är
   function gruppPerson(s, alla, rader) {
@@ -596,34 +785,23 @@
     aterstall();
     svavande = [];
     const spelare = hittaGruppspelare();
-    const kolumn = r => KOLUMNER.find(k => k.rating === r);
+    const lagkort = lag ? hittaGrupplag(post.rader).filter(l => !spelare.some(s => s.kort === l.kort)) : [];
+    const personer = spelare.map(s => gruppPerson(s, spelare, post.rader) || {});
+    const mall = spelare[0]?.efternamn || lagkort[0]?.namn;
+    const kort = new Map();
+    spelare.forEach((s, i) => kort.set(s.kort, [...(kort.get(s.kort) || []), i]));
+    const lagen = [...lagkort.map(l => l.lag.personer), ...[...kort.values()].map(nr => nr.map(i => personer[i]))];
+    const bredd = mall && talbredd(mall, [...lagen.flat(), ...lagen.map(lagMedel)]);
     const kvar = new Set();
-    spelare.forEach(s => {
-      const p = gruppPerson(s, spelare, post.rader) || {};
-      const har = [p.pdgaRating && 'pdga', p.tjingRating && 'tjing'].filter(Boolean);
-      const visas = val.grupper === 'bada' && har.length ? ['pdga', 'tjing'] : [har[0] || 'pdga'];
+    const extra = [...kort].map(([k, nr]) => lagradOver(k, nr.map(i => spelare[i]), nr.map(i => personer[i]), post.rader)).filter(Boolean);
+    extra.forEach(({ el }) => kvar.add(el));
+    spelare.map((s, i) => {
       const nytt = skapa('xk-grupp', 'xk-grupp');
-      visas.map(kolumn).forEach(k => {
-        const del = skapa('span', 'xk-del');
-        // Saknas rating helt räcker ett streck
-        if (har.length) del.append(ikon(...R_IKON[k.rating]));
-        const tal = skapa('span', 'xk-tal');
-        tal.append(varde(k, p));
-        del.append(tal);
-        nytt.append(del);
-      });
-      nytt.title = `PDGA ${p.pdgaRating || '–'}, Tjing ${p.tjingRating || '–'}`;
+      gruppRating(personer[i], nytt);
       // Läggs i kortet: Tjing klipper bort det som sticker ut utanför namnet
-      const nummer = spelare.filter(a => a.kort === s.kort).indexOf(s);
-      nytt.dataset.nr = nummer;
-      let el = s.kort.querySelector(`:scope > .xk-grupp[data-nr="${nummer}"]`);
-      if (!el || el.innerHTML !== nytt.innerHTML || el.title !== nytt.title) {
-        el?.remove();
-        el = nytt;
-        s.kort.append(el);
-      }
+      const el = laggIKort(s.kort, nytt, spelare.filter(a => a.kort === s.kort).indexOf(s));
       kvar.add(el);
-      if (getComputedStyle(s.kort).position === 'static') satt(s.kort, 'position', 'relative');
+      el.style.setProperty('--xk-tal', bredd);
       kopieraText(s.efternamn, el);
       // Ett efternamn som inte får plats kortas till en rad
       const plats = s.klass.getBoundingClientRect().right - el.offsetWidth - 8 - s.efternamn.getBoundingClientRect().left;
@@ -636,15 +814,22 @@
         satt(s.efternamn, 'white-space', 'nowrap');
         if (!s.efternamn.title) { s.efternamn.title = text; s.efternamn.dataset.xkTitel = ''; }
       }
-      // I höjd med efternamnet, i linje med klassens högerkant
-      const ruta = s.kort.getBoundingClientRect(), klass = s.klass.getBoundingClientRect(), rad = s.efternamn.getBoundingClientRect();
-      el.style.right = Math.round(ruta.right - klass.right) + 'px';
-      el.style.top = Math.round(rad.top - ruta.top) + 'px';
-      el.style.height = Math.round(rad.height) + 'px';
+      return el;
+    }).forEach((el, i) => {
+      const s = spelare[i];
+      placeraUnderKlass(el, s.kort, s.klass, s.efternamn.getBoundingClientRect());
+    });
+    extra.forEach(x => x.placera());
+    lagkort.forEach(l => {
+      ritaGrupplag(l, 0).forEach(el => {
+        el.style.setProperty('--xk-tal', bredd);
+        kvar.add(el);
+      });
     });
     document.querySelectorAll('.xk-grupp').forEach(el => { if (!kvar.has(el)) el.remove(); });
-    let yta = spelare[0]?.kort;
-    while (yta && !yta.contains(spelare[spelare.length - 1].kort)) yta = yta.parentElement;
+    const alla = [...spelare, ...lagkort].map(x => x.kort);
+    let yta = alla[0];
+    while (yta && !alla.every(k => yta.contains(k))) yta = yta.parentElement;
     tabellYta = yta || null;
   }
 
@@ -708,7 +893,8 @@
     });
     // Ratingen bredvid namnen, men bara om den ryms på alla rader. Annars under dem.
     const flera = grupper.flatMap(g => g.rader).filter(r => r.linjer && !r.namnlista && r.data);
-    const bredvid = flera.length > 0 && flera.every(r => ritaBredvid(r, kolumner.filter(k => !k.lagsnitt)));
+    const plats = flera.length ? talbredd(flera[0].linjer[0], flera.flatMap(r => r.data.personer)) : '';
+    const bredvid = flera.length > 0 && flera.every(r => ritaBredvid(r, kolumner.filter(k => !k.lagsnitt), plats));
     if (!bredvid) grupper.forEach(g => bort(g, '.xk-bredvid'));
     grupper.forEach(g => {
       g.rader.forEach(r => {
@@ -742,7 +928,7 @@
   const UNDERRAD = 19;
 
   // Rating till höger om varje spelares namn. Säger nej om det inte får plats.
-  function ritaBredvid(r, kolumner) {
+  function ritaBredvid(r, kolumner, bredd) {
     if (kolumner.length === 0) return false;
     if (getComputedStyle(r.rad).position === 'static') r.rad.style.position = 'relative';
     const nytt = skapa('xk-under', 'xk-under xk-bredvid');
@@ -765,6 +951,7 @@
       r.rad.insertBefore(el, egna(r.rad).pop());
     }
     kopieraText(r.linjer[0], el);
+    el.style.setProperty('--xk-tal', bredd);
     const ruta = r.rad.getBoundingClientRect(), rader = r.linjer.map(textRuta);
     const celler = egna(r.rad), cell = celler.findIndex(c => c.contains(r.linjer[0]));
     const nasta = celler.slice(cell + 1).map(textRuta).filter(Boolean).map(q => q.left);

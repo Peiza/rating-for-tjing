@@ -35,8 +35,8 @@ const KOLUMNER = [
     visa: String }
 ];
 
-const STANDARDVAL = { ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])), sprak: 'auto', grupper: 'en' };
-// grupper: 'en' = PDGA-rating, annars Tjing-rating. 'bada' = båda. 'ingen' = visas inte.
+const STANDARDVAL = { ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])), sprak: 'auto', grupper: 'en', gruppsnitt: false };
+// grupper: 'en' = PDGA-rating, annars Tjing-rating. 'tjing' = tvärtom. 'bada' = båda. 'ingen' = visas inte.
 
 // Texterna skrivs på svenska i koden och slås upp här när engelska är valt
 const ENGELSKA = {
@@ -60,6 +60,9 @@ const ENGELSKA = {
   "Språk": "Language",
   "Rating under Groups": "Rating under Groups",
   "PDGA, annars Tjing": "PDGA, else Tjing",
+  "Tjing, annars PDGA": "Tjing, else PDGA",
+  "Lagets snitt under Groups": "Team average under Groups",
+  "Snitt": "Average",
   "Båda": "Both",
   "Visa inte": "Hidden",
   "Bara den rating som Tjing inte redan visar läggs till.": "Adds only the rating Tjing doesn't show.",
