@@ -1,17 +1,22 @@
 <img src="docs/ikon.svg" alt="" width="96">
 
-# Rating for Tjing (unofficial)
+# Rating+ for Tjing (unofficial)
 
-Inofficiellt webbläsartillägg som visar både PDGA-rating och Tjing-rating i spelar- och laglistor, i resultat och i grupper på tjing.se. Tjing visar ofta bara den ena, och tillägget lägger till den som saknas. Utan koppling till Tjing eller PDGA.
+Välj själv vilken rating du ser på tjing.se: PDGA, Tjing eller båda. Tjing visar oftast bara den ena. Tillägget lägger till den som saknas och döljer den du inte vill se.
+
+I lagtävlingar visar Tjing antingen lagnamnet eller spelarna, beroende på vad arrangören har valt. Med tillägget ser du båda, tillsammans med spelarnas rating och lagets snitt.
+
+Inofficiellt webbläsartillägg, utan koppling till Tjing eller PDGA. Hette tidigare Rating for Tjing.
 
 **Installera:** [Chrome](https://chromewebstore.google.com/detail/rating-for-tjing-unoffici/bemgfpoibdokncaghpepgmmhnmbdgapk) · [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/rating-for-tjing-unoffic/mhmcilopbjkooaacnkfhjnmfeiklombo)
 
-- Sortera på rating, högst eller lägst först
+- Sortera spelar- och laglistor på rating, högst eller lägst först
 - Klicka på en PDGA-rating för att öppna spelarens sida på pdga.com
-- Se spelarnas rating, lagnamn och lagets snitt i grupperna
-- Visa skillnaden mellan PDGA-rating och Tjing-rating
-- Visa lagets snittrating i lagtävlingar
-- Visa både lagnamn och spelarnamn i lagtävlingar, även när Tjing bara visar det ena
+- Visa skillnaden mellan PDGA-rating och Tjing-rating, åt valfritt håll
+- Visa lagets snittrating i lagtävlingar, för PDGA, Tjing eller blandat
+- Välj om du vill se lagnamn och spelare eller bara spelarna
+- Rubrikraden sitter kvar högst upp när du skrollar i listorna
+- Fungerar i anmälningslistor, väntelistor, resultat, grupper och statistik
 
 **Spelarlista, sorterad på PDGA-rating**
 
@@ -41,7 +46,7 @@ I Firefox försvinner ett tillägg som installerats så här när webbläsaren s
 Tillägg som installerats för hand uppdateras inte av sig själva. Ladda ner den nya versionen, ersätt filerna i mappen och klicka på uppdateringspilen på tilläggssidan.
 
 ## Använda
-Öppna anmälda, väntelistan, resultatet eller grupperna i en tävling på tjing.se. Klicka på en rubrik för att sortera. Klicka på tilläggets ikon för att välja kolumner och språk (svenska eller engelska).
+Öppna anmälda, väntelistan, resultatet, grupperna eller statistiken i en tävling på tjing.se. Klicka på en rubrik i spelar- eller laglistan för att sortera. Klicka på tilläggets ikon för att välja vad som visas och språk (svenska eller engelska).
 
 ## Integritet
 Tillägget skickar inget till utvecklaren. Läs [integritetspolicyn](https://peiza.github.io/rating-for-tjing/).

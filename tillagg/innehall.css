@@ -11,6 +11,9 @@
 .xk-namnlista { position: absolute !important; display: block !important; pointer-events: none; text-align: left; visibility: visible !important; opacity: 1 !important; }
 .xk-spelare { display: block !important; font-size: 14px; line-height: 20px; color: #5f6275; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.xk-namnlista.xk-ensam .xk-spelare { font-size: inherit; line-height: 22px; color: inherit; }
+.xk-under.xk-ensam .xk-spelare { font-size: 14px; color: inherit; }
+
 /* Breda tabellen är vänsterställd */
 .xk-bred .xk-cell, .xk-bred .xk-rubrik { text-align: left; padding: 0; }
 
@@ -26,7 +29,7 @@
 .xk-blad .xk-pil { width: 24px; height: 28px; flex: none; }
 
 /* Resultatsidan: högerställda kolumner, och på små skärmar en egen rad under namnet */
-.xk-hoger .xk-rubrik { flex-direction: row-reverse; padding: 0 4px; }
+.xk-hoger .xk-rubrik { display: flex !important; align-self: stretch; align-items: center; justify-content: flex-start; flex-direction: row-reverse; padding: 0 4px; }
 .xk-hoger .xk-sortpil { margin: 0 8px 0 0; }
 .xk-under { position: absolute !important; right: 12px; display: block !important; pointer-events: none; text-align: left; visibility: visible !important; opacity: 1 !important; }
 .xk-linje { display: flex !important; gap: 10px; height: 19px; align-items: baseline; font-size: 13px; line-height: 19px; color: #5f6275; white-space: nowrap; }
@@ -40,13 +43,28 @@
 /* Lagets spelare under lagnamnet i ett gruppkort */
 .xk-laget { display: block !important; text-align: left; font-size: 14px !important; line-height: 21px !important; }
 .xk-lagrad { display: flex !important; justify-content: space-between; gap: 8px; height: 21px; line-height: 21px; }
+.xk-topprad { justify-content: flex-start; align-items: flex-start; gap: 10px; }
+.xk-topprad .xk-tal { min-width: 0 !important; }
+.xk-topprad .xk-stjarna { width: auto; }
 .xk-lagspelare { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #5f6275; }
 .xk-lagtal { display: flex !important; flex: none; gap: 8px; }
 
+.xk-snittrad { height: 24px; margin-top: 2px; padding-top: 2px; border-top: 1px solid rgb(47 50 60 / 12%); }
+
 /* Lagnamn och snitt på en rad */
 .xk-lagrubrik { justify-content: flex-start; gap: 10px; height: 21px; font-size: 14px !important; line-height: 21px !important; }
+/* Statistiken. Inget eget lager, så att den fasta rubrikraden täcker ratingen. */
+.xk-grupp.xk-ist { z-index: auto; pointer-events: none; gap: 8px; font-size: 12px !important; line-height: 15px !important; color: #5f6275; }
+.xk-ist .xk-del { display: inline-flex !important; align-items: center; justify-content: flex-end; }
+.xk-ist .xk-tal { min-width: 0; }
+.xk-ist .xk-r { width: 10px; height: 10px; }
+.xk-ist .xk-romb { width: 12px; height: 12px; }
 .xk-grupp.xk-lagrubrik .xk-tal { min-width: 0; }
-.xk-lagrubrik .xk-stjarna { position: static; }
+.xk-lagrubrik .xk-stjarna { width: auto; }
+.xk-flerrad { display: block !important; height: auto; white-space: normal; line-height: 20px !important; }
+.xk-flerrad .xk-lagspelare { margin-right: 10px; overflow-wrap: anywhere; }
+.xk-flerrad .xk-lagtal { display: inline-flex !important; white-space: nowrap; }
+.xk-del .xk-blandat { width: 14px; height: 14px; margin: 0 2px 0 -1px; vertical-align: -3px; }
 
 /* Smal resultatsida med en spelare per rad: rating till höger om namnet */
 .xk-bredvid .xk-linje { position: absolute; right: 0; gap: 8px; }
@@ -66,7 +84,18 @@
 /* Raka kolumner: ikonen och talet har alltid lika bred plats */
 .xk-grupp .xk-tal, .xk-bredvid .xk-tal { display: inline-block !important; position: relative; min-width: var(--xk-tal, 0); text-align: right; font-variant-numeric: normal; }
 .xk-grupp .xk-r:not(.xk-romb), .xk-bredvid .xk-r:not(.xk-romb) { margin: 0 4px 0 1px; }
-.xk-stjarna { position: absolute; left: 100%; top: 0; font-size: 11px; }
+/* Eget typsnitt: i Tjings är asterisken väldigt liten. Utan bredd, så att talen ändå står rakt. */
+.xk-stjarna { display: inline-block !important; width: 0; overflow: visible; text-indent: 1px; vertical-align: -.12em; font: bold 1.4em/0 Arial, Helvetica, sans-serif !important; letter-spacing: 0; color: #2f323c; }
+
+/* Snittkolumnerna: ikon och tal, med asterisken utanför så att talen står rakt */
+.xk-snitt .xk-r { display: inline-block; margin: 0 5px 0 1px; vertical-align: -1px; }
+.xk-snitt .xk-romb { width: 14px; height: 14px; margin: 0 4px 0 0; vertical-align: -2px; }
+.xk-snitt .xk-r, .xk-snittlinje .xk-r { color: #7f8297; }
+.xk-snitt .xk-tal { display: inline-block !important; position: relative; min-width: 1.8em; text-align: right; color: inherit; }
+.xk-snitt .xk-varde { overflow: visible; }
+.xk-bred .xk-snitt .xk-tal:first-child { text-align: left; }
+.xk-snittlinje .xk-r { margin-left: 2px; }
+.xk-snittlinje .xk-stjarna { width: auto; }
 
 /* Sorterbara rubriker */
 .xk-sort { cursor: pointer; pointer-events: auto; }

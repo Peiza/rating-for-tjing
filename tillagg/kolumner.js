@@ -6,37 +6,67 @@
 //   tal(p)    = värdet för en person: det som sorteras på. Lag sorteras på snittet.
 //   visa(tal) = hur talet skrivs ut
 //   rating    = vilken rating kolumnen visar. Döljs när Tjing redan visar samma rating.
-//   namnlista = ingen kolumn, utan lagnamn och spelarnamn tillsammans, även när Tjing bara visar det ena
+//   kort      = kort namn, för val som delar rad i inställningarna
+//   ikon      = ikon för ett snitt: vilken sorts rating det bygger på
 //   lagsnitt  = visas bara i laglistor, som ett enda värde: lagets snitt
 //   grupp     = bara en kolumn per grupp kan vara vald åt gången
 const medTecken = d => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0');
 
+const snittKolumn = (id, namn, ikon, foljd) => ({
+  id, namn, ikon, foljd, rubrik: 'Snitt', namnSmal: 'Snitt', bredd: 58, lagsnitt: true,
+  tal: p => foljd.map(r => p[r + 'Rating']).find(Boolean) || null,
+  visa: String
+});
+
 const KOLUMNER = [
-  { id: 'pdgaRating', namn: 'PDGA-rating', rubrik: 'PDGA-rating', bredd: 58, standard: true, rating: 'pdga',
+  { id: 'pdgaRating', namn: 'PDGA-rating', kort: 'PDGA', rubrik: 'PDGA-rating', bredd: 58, standard: true, rating: 'pdga',
     tal: p => p.pdgaRating || null,
     visa: String },
-  { id: 'tjingRating', namn: 'Tjing-rating', rubrik: 'Tjing-rating', bredd: 58, standard: true, rating: 'tjing',
+  { id: 'tjingRating', namn: 'Tjing-rating', kort: 'Tjing', rubrik: 'Tjing-rating', bredd: 58, standard: true, rating: 'tjing',
     tal: p => p.tjingRating || null,
     visa: String },
-  { id: 'skillnad', namn: 'Skillnad (PDGA minus Tjing)', namnSmal: 'PDGA minus Tjing', rubrik: 'PDGA−Tjing', bredd: 58,
+  { id: 'skillnad', namn: 'Skillnad (PDGA minus Tjing)', kort: 'PDGA−Tjing', namnSmal: 'PDGA minus Tjing', rubrik: 'PDGA−Tjing', bredd: 58,
     grupp: 'skillnad',
     tal: p => (p.pdgaRating && p.tjingRating ? p.pdgaRating - p.tjingRating : null),
     visa: medTecken },
-  { id: 'skillnadOmvand', namn: 'Skillnad (Tjing minus PDGA)', namnSmal: 'Tjing minus PDGA', rubrik: 'Tjing−PDGA', bredd: 58,
+  { id: 'skillnadOmvand', namn: 'Skillnad (Tjing minus PDGA)', kort: 'Tjing−PDGA', namnSmal: 'Tjing minus PDGA', rubrik: 'Tjing−PDGA', bredd: 58,
     grupp: 'skillnad',
     tal: p => (p.pdgaRating && p.tjingRating ? p.tjingRating - p.pdgaRating : null),
     visa: medTecken },
-  { id: 'spelarnamn', namn: 'Både lagnamn och spelarnamn', lagsnitt: true, namnlista: true, standard: true },
-  { id: 'snittPdga', namn: 'Lagets snitt, PDGA-rating', namnSmal: 'Snitt PDGA', rubrik: 'Snitt PDGA', bredd: 58, lagsnitt: true, standard: true,
-    tal: p => p.pdgaRating || null,
-    visa: String },
-  { id: 'snittTjing', namn: 'Lagets snitt, Tjing-rating', namnSmal: 'Snitt Tjing', rubrik: 'Snitt Tjing', bredd: 58, lagsnitt: true,
-    tal: p => p.tjingRating || null,
-    visa: String }
+  // Lagets snitt. Menyn "Lagsnitt i listor" (listsnitt) väljer en av dem, se tolkaVal.
+  // foljd = ratingen varje spelare räknas med: den första hen har.
+  snittKolumn('snittBlandat', 'Lagets snitt: PDGA, annars Tjing', 'blandat', ['pdga', 'tjing']),
+  snittKolumn('snittTjingForst', 'Lagets snitt: Tjing, annars PDGA', 'blandat', ['tjing', 'pdga']),
+  snittKolumn('snittPdga', 'Lagets snitt, PDGA-rating', 'pdga', ['pdga']),
+  snittKolumn('snittTjing', 'Lagets snitt, Tjing-rating', 'tjing', ['tjing'])
 ];
 
-const STANDARDVAL = { ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])), sprak: 'auto', grupper: 'en', gruppsnitt: false };
-// grupper: 'en' = PDGA-rating, annars Tjing-rating. 'tjing' = tvärtom. 'bada' = båda. 'ingen' = visas inte.
+const STANDARDVAL = {
+  ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
+  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true
+};
+// Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
+// 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.
+const LISTSNITT = { en: 'snittBlandat', tjing: 'snittTjingForst', baraPdga: 'snittPdga', baraTjing: 'snittTjing', ingen: null };
+// namn = lagnamn och spelarnamn i lagtävlingar. 'bada', 'spelare' = bara spelarna,
+// 'tjing' = det arrangören har valt. Hette spelarnamn och var en kryssruta till och med 1.23.
+// Fyller i det som saknas och gör om värden som äldre versioner sparade
+function tolkaVal(val) {
+  // gruppsnitt = visa lagets snitt under Groups. Det följer spelarnas rating, och hade
+  // en egen meny till och med 1.24.
+  if (typeof val.gruppsnitt !== 'boolean') val.gruppsnitt = val.gruppsnitt !== 'ingen';
+  if (!['en', 'tjing', 'ingen'].includes(val.grupper)) val.grupper = 'en';
+  if (!['bada', 'spelare', 'tjing'].includes(val.namn)) val.namn = val.spelarnamn ? 'bada' : 'tjing';
+  if (!(val.listsnitt in LISTSNITT)) val.listsnitt = 'en';
+  Object.values(LISTSNITT).filter(Boolean).forEach(id => { val[id] = id === LISTSNITT[val.listsnitt]; });
+  return val;
+}
+
+// Vad lagets snitt under Groups räknas på: samma som lagets snitt i listorna. Är det dolt gäller
+// valet för spelarnas rating under Groups, och är det också dolt PDGA, annars Tjing.
+function gruppsnittVal(val) {
+  return [val.listsnitt, val.grupper].find(v => v !== 'ingen') || 'en';
+}
 
 // Texterna skrivs på svenska i koden och slås upp här när engelska är valt
 const ENGELSKA = {
@@ -44,32 +74,45 @@ const ENGELSKA = {
   "Tjing-rating": "Tjing rating",
   "Skillnad (PDGA minus Tjing)": "Difference (PDGA minus Tjing)",
   "Skillnad (Tjing minus PDGA)": "Difference (Tjing minus PDGA)",
-  "Både lagnamn och spelarnamn": "Both team name and player names",
+  "Namn": "Names",
+  "Lagnamn och spelare": "Team and players",
+  "Bara spelare": "Players only",
+  "Som på Tjing": "As on Tjing",
   "Lagets snitt, PDGA-rating": "Team average, PDGA rating",
   "Lagets snitt, Tjing-rating": "Team average, Tjing rating",
-  "Snitt PDGA": "Avg PDGA",
-  "Snitt Tjing": "Avg Tjing",
+  "Lagets snitt: PDGA, annars Tjing": "Team average: PDGA, else Tjing",
+  "Lagets snitt: Tjing, annars PDGA": "Team average: Tjing, else PDGA",
+  "Snitt": "Average",
+  "Snitt av PDGA": "Average of PDGA",
+  "Snitt av Tjing": "Average of Tjing",
+  "Snitt av PDGA och Tjing": "Average of PDGA and Tjing",
+  "Snitt av Tjing och PDGA": "Average of Tjing and PDGA",
   "Sortera på": "Sort by",
   "Föregående kolumn": "Previous column",
   "Nästa kolumn": "Next column",
   "Föregående kolumner": "Previous columns",
   "Fler kolumner": "More columns",
-  "Välj kolumner": "Choose columns",
-  "Bara i lagtävlingar": "Team events only",
-  "Visas i spelar-, lag- och resultatlistor på tjing.se. Ändringar syns direkt.": "Shown under Players, Teams and Results on tjing.se. Changes take effect right away.",
+  "Inställningar": "Settings",
   "Språk": "Language",
-  "Rating under Groups": "Rating under Groups",
+  "Automatiskt": "Automatic",
+  "Listor är Players, Teams, Results och Stats på tjing.se. Ändringar syns direkt.": "Lists are Players, Teams, Results and Stats on tjing.se. Changes take effect right away.",
+  "Fast rubrikrad i listor": "Sticky header in lists",
+  "Spelarnas rating": "Player ratings",
+  "Visa i listor": "Show in lists",
+  "Skillnad (+/−)": "Difference (+/−)",
+  "Visa i grupper (Groups)": "Show in Groups",
+  "Bara i lagtävlingar": "Team events only",
+  "Lagsnitt i listor": "Team average in lists",
+  "Lagsnitt i grupper (Groups)": "Team average in Groups",
   "PDGA, annars Tjing": "PDGA, else Tjing",
   "Tjing, annars PDGA": "Tjing, else PDGA",
-  "Lagets snitt under Groups": "Team average under Groups",
-  "Snitt": "Average",
-  "Båda": "Both",
+  "Bara PDGA": "PDGA only",
+  "Bara Tjing": "Tjing only",
   "Visa inte": "Hidden",
-  "Bara den rating som Tjing inte redan visar läggs till.": "Adds only the rating Tjing doesn't show.",
   "* efter ett snitt: någon i laget saknar rating.": "* after an average: a player has no rating.",
+  "R i en stjärna: snitt av både PDGA och Tjing.": "R in a star: average of both PDGA and Tjing.",
   "Gillar du tillägget?": "Like the extension?",
   "Bjud mig på en kaffe": "Buy me a coffee",
-  "Automatiskt": "Automatic",
   "Inofficiellt tillägg, utan koppling till Tjing.": "Unofficial extension, not affiliated with Tjing."
 };
 

@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>Rating for Tjing</title>
+<title>Rating+ for Tjing</title>
 <style>
   :root { color-scheme: light dark; }
-  body { font: 14px/1.35 system-ui, sans-serif; margin: 0; padding: 12px 14px; min-width: 290px; max-width: 420px; }
+  body { font: 14px/1.35 system-ui, sans-serif; margin: 0; padding: 12px 14px; min-width: 352px; max-width: 420px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
   h1 { font-size: 16px; margin: 0; }
-  h2 { font-size: 13px; margin: 10px 0 0; }
-  label { display: flex; align-items: center; gap: 10px; padding: 6px 0; cursor: pointer; }
-  label + label { border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+  h2 { font-size: 13px; margin: 9px 0 0; padding-top: 9px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+  .rad { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 12px; min-height: 31px; }
+  .rad > :first-child { margin-right: auto; }
+  .rad:first-child { margin-top: 9px; padding-top: 5px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+  label { display: flex; align-items: center; gap: 6px; padding: 5px 0; cursor: pointer; }
+  .sprak { font-size: 13px; padding: 0; }
   input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: #0f766e; }
-  select { font: inherit; font-size: 13px; font-weight: 400; padding: 2px 4px; }
-  .grupper span { white-space: nowrap; }
-  .grupper { justify-content: space-between; margin-top: 4px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); font-weight: 600; font-size: 13px; }
+  select { font: inherit; font-size: 13px; padding: 2px 4px; }
   .intro { margin: 0 0 4px; font-size: 13px; opacity: .75; }
+  .grund { font-size: 13px; opacity: .75; }
   .fot { margin: 5px 0 0; font-size: 12px; opacity: .75; }
   .stod { display: flex; align-items: center; gap: 8px; margin: 9px 0; padding: 8px 0; font-size: 13px; border: solid color-mix(in srgb, currentColor 15%, transparent); border-width: 1px 0; }
   .stod svg { width: 18px; height: 18px; flex: none; }
@@ -26,26 +28,17 @@
 </head>
 <body>
 <header>
-  <h1 data-text>Välj kolumner</h1>
-  <select id="sprak" data-etikett="Språk">
+  <h1 data-text>Inställningar</h1>
+  <label class="sprak"><span data-text>Språk</span> <select id="sprak" data-etikett="Språk">
     <option value="auto" data-text>Automatiskt</option>
     <option value="sv" lang="sv">Svenska</option>
     <option value="en" lang="en">English</option>
-  </select>
+  </select></label>
 </header>
-<p class="intro" data-text>Visas i spelar-, lag- och resultatlistor på tjing.se. Ändringar syns direkt.</p>
+<p class="intro" data-text>Listor är Players, Teams, Results och Stats på tjing.se. Ändringar syns direkt.</p>
 <form id="val"></form>
-<label class="grupper"><span data-text>Rating under Groups</span>
-  <select id="grupper">
-    <option value="en" data-text>PDGA, annars Tjing</option>
-    <option value="tjing" data-text>Tjing, annars PDGA</option>
-    <option value="bada" data-text>Båda</option>
-    <option value="ingen" data-text>Visa inte</option>
-  </select>
-</label>
-<label><input id="gruppsnitt" type="checkbox"><span data-text>Lagets snitt under Groups</span></label>
-<p class="fot" data-text>Bara den rating som Tjing inte redan visar läggs till.</p>
 <p class="fot" data-text>* efter ett snitt: någon i laget saknar rating.</p>
+<p class="fot" data-text>R i en stjärna: snitt av både PDGA och Tjing.</p>
 <p class="stod"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 3.5c-.8 1 .8 1.8 0 3M12 3.5c-.8 1 .8 1.8 0 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span><span data-text>Gillar du tillägget?</span> <a href="https://ko-fi.com/peiza" target="_blank" rel="noopener noreferrer" data-text>Bjud mig på en kaffe</a></span></p>
 <p class="fot" data-text>Inofficiellt tillägg, utan koppling till Tjing.</p>
 <script src="kolumner.js"></script>

@@ -1,46 +1,114 @@
 const form = document.getElementById('val');
 const sprakval = document.getElementById('sprak');
-const gruppval = document.getElementById('grupper');
-const gruppsnitt = document.getElementById('gruppsnitt');
 const texter = [...document.querySelectorAll('[data-text]')].map(el => [el, el.textContent]);
 
-function rita(val) {
+// Först det som gäller allt, sedan två avsnitt med samma upplägg: först listorna, sedan Groups.
+// En rad är kryssrutor (kolumnernas id) eller en meny (namnet på valet).
+const AVSNITT = [
+  [null, [
+    ['Fast rubrikrad i listor', ['fastRubrik']]
+  ]],
+  ['Spelarnas rating', [
+    ['Visa i listor', ['pdgaRating', 'tjingRating']],
+    ['Skillnad (+/−)', ['skillnad', 'skillnadOmvand']],
+    ['Visa i grupper (Groups)', 'grupper']
+  ]],
+  ['Bara i lagtävlingar', [
+    ['Namn', 'namn'],
+    ['Lagsnitt i listor', 'listsnitt'],
+    ['Lagsnitt i grupper (Groups)', ['gruppsnitt']]
+  ]]
+];
+const FORST = [['en', 'PDGA, annars Tjing'], ['tjing', 'Tjing, annars PDGA']];
+const DOLD = [['ingen', 'Visa inte']];
+const MENYER = {
+  namn: [['bada', 'Lagnamn och spelare'], ['spelare', 'Bara spelare'], ['tjing', 'Som på Tjing']],
+  grupper: [...FORST, ...DOLD],
+  listsnitt: [...FORST, ['baraPdga', 'Bara PDGA'], ['baraTjing', 'Bara Tjing'], ...DOLD]
+};
+
+function skapa(typ, klass, text) {
+  const el = document.createElement(typ);
+  if (klass) el.className = klass;
+  if (text) el.textContent = oversatt(text);
+  return el;
+}
+
+function spara(val, nytt) {
+  Object.assign(val, nytt);
+  visaGrund(val);
+  chrome.storage.sync.set(nytt);
+}
+
+// Vad lagsnittet i grupperna bygger på beror på menyerna ovanför
+function visaGrund(val) {
+  const text = MENYER.listsnitt.find(([varde]) => varde === gruppsnittVal(val))[1];
+  document.getElementById('grund').textContent = val.gruppsnitt ? `(${oversatt(text)})` : '';
+}
+
+function kryssruta(id, namn, val) {
+  const k = KOLUMNER.find(x => x.id === id) || { namn };
+  const label = skapa('label'), ruta = skapa('input');
+  ruta.type = 'checkbox';
+  ruta.name = id;
+  ruta.checked = val[id];
+  ruta.setAttribute('aria-label', oversatt(k.namn));
+  label.title = oversatt(k.namn);
+  ruta.addEventListener('change', () => {
+    const nytt = { [id]: ruta.checked };
+    if (ruta.checked && k.grupp) {
+      KOLUMNER.filter(a => a.grupp === k.grupp && a !== k).forEach(a => {
+        nytt[a.id] = false;
+        form.elements[a.id].checked = false;
+      });
+    }
+    spara(val, nytt);
+  });
+  if (id === 'gruppsnitt') {
+    const grund = skapa('span', 'grund');
+    grund.id = 'grund';
+    label.append(grund);
+  }
+  label.append(ruta);
+  if (k.kort) label.append(oversatt(k.kort));
+  return label;
+}
+
+function meny(id, namn, val) {
+  const el = skapa('select');
+  el.id = id;
+  el.setAttribute('aria-label', oversatt(namn));
+  MENYER[id].forEach(([varde, text]) => {
+    const o = skapa('option', '', text);
+    o.value = varde;
+    el.append(o);
+  });
+  el.value = val[id];
+  el.addEventListener('change', () => spara(val, { [id]: el.value }));
+  return el;
+}
+
+function rita(sparat) {
+  const val = tolkaVal(sparat);
   valjSprak(val.sprak);
   document.documentElement.lang = engelska ? 'en' : 'sv';
   texter.forEach(([el, text]) => { el.textContent = oversatt(text); });
   sprakval.value = val.sprak;
   sprakval.setAttribute('aria-label', oversatt(sprakval.dataset.etikett));
-  gruppval.value = val.grupper;
-  gruppsnitt.checked = val.gruppsnitt;
   form.replaceChildren();
-  KOLUMNER.forEach((k, i) => {
-    if (k.lagsnitt && !KOLUMNER[i - 1]?.lagsnitt) {
-      const rubrik = document.createElement('h2');
-      rubrik.textContent = oversatt('Bara i lagtävlingar');
-      form.append(rubrik);
-    }
-    const label = document.createElement('label');
-    const ruta = document.createElement('input');
-    ruta.type = 'checkbox';
-    ruta.name = k.id;
-    ruta.checked = val[k.id];
-    ruta.addEventListener('change', () => {
-      const nytt = { [k.id]: ruta.checked };
-      if (ruta.checked && k.grupp) {
-        KOLUMNER.filter(a => a.grupp === k.grupp && a !== k).forEach(a => {
-          nytt[a.id] = false;
-          form.elements[a.id].checked = false;
-        });
-      }
-      chrome.storage.sync.set(nytt);
+  AVSNITT.forEach(([rubrik, rader]) => {
+    if (rubrik) form.append(skapa('h2', '', rubrik));
+    rader.forEach(([namn, innehall]) => {
+      const rad = skapa('div', 'rad');
+      rad.append(skapa('span', '', namn), ...(Array.isArray(innehall) ? innehall.map(id => kryssruta(id, namn, val)) : [meny(innehall, namn, val)]));
+      // Med en enda ruta går det att klicka på hela texten också
+      if (Array.isArray(innehall) && innehall.length === 1) rad.firstChild.addEventListener('click', () => form.elements[innehall[0]].click());
+      form.append(rad);
     });
-    label.append(ruta, oversatt(k.namn));
-    form.append(label);
   });
+  visaGrund(val);
 }
 
 const las = () => chrome.storage.sync.get(STANDARDVAL, rita);
-gruppsnitt.addEventListener('change', () => chrome.storage.sync.set({ gruppsnitt: gruppsnitt.checked }));
-gruppval.addEventListener('change', () => chrome.storage.sync.set({ grupper: gruppval.value }));
 sprakval.addEventListener('change', () => chrome.storage.sync.set({ sprak: sprakval.value }, las));
 las();

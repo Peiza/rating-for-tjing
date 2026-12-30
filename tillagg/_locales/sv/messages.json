@@ -1,11 +1,11 @@
 {
   "namn": {
-    "message": "Rating for Tjing (unofficial)"
+    "message": "Rating+ for Tjing (unofficial)"
   },
   "beskrivning": {
-    "message": "Visar både PDGA-rating och Tjing-rating i spelar- och laglistor på tjing.se, och låter dig sortera på dem."
+    "message": "Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna."
   },
   "valjKolumner": {
-    "message": "Välj kolumner"
+    "message": "Rating+ for Tjing (unofficial) – Inställningar"
   }
 }
