@@ -1,9 +1,17 @@
-chrome.storage.sync.get(STANDARDVAL, val => {
-  const form = document.getElementById('val');
+const form = document.getElementById('val');
+const sprakval = document.getElementById('sprak');
+const texter = [...document.querySelectorAll('[data-text]')].map(el => [el, el.textContent]);
+
+function rita(val) {
+  valjSprak(val.sprak);
+  document.documentElement.lang = engelska ? 'en' : 'sv';
+  texter.forEach(([el, text]) => { el.textContent = oversatt(text); });
+  sprakval.value = val.sprak;
+  form.replaceChildren();
   KOLUMNER.forEach((k, i) => {
     if (k.lagsnitt && !KOLUMNER[i - 1]?.lagsnitt) {
       const rubrik = document.createElement('h2');
-      rubrik.textContent = 'Bara i lagtävlingar';
+      rubrik.textContent = oversatt('Bara i lagtävlingar');
       form.append(rubrik);
     }
     const label = document.createElement('label');
@@ -21,7 +29,11 @@ chrome.storage.sync.get(STANDARDVAL, val => {
       }
       chrome.storage.sync.set(nytt);
     });
-    label.append(ruta, k.namn);
+    label.append(ruta, oversatt(k.namn));
     form.append(label);
   });
-});
+}
+
+const las = () => chrome.storage.sync.get(STANDARDVAL, rita);
+sprakval.addEventListener('change', () => chrome.storage.sync.set({ sprak: sprakval.value }, las));
+las();

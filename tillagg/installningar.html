@@ -13,16 +13,25 @@
   label { display: flex; align-items: center; gap: 10px; padding: 9px 0; cursor: pointer; }
   label + label { border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
   input { width: 18px; height: 18px; margin: 0; accent-color: #0f766e; }
+  .sprak { margin-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); justify-content: space-between; }
+  select { font: inherit; padding: 4px 8px; }
   .fot { margin: 12px 0 0; font-size: 12px; }
 </style>
 </head>
 <body>
-<h1>Välj kolumner</h1>
-<p>Visas i spelar-, lag- och resultatlistor på tjing.se. Ändringar syns direkt.</p>
+<h1 data-text>Välj kolumner</h1>
+<p data-text>Visas i spelar-, lag- och resultatlistor på tjing.se. Ändringar syns direkt.</p>
 <form id="val"></form>
-<p class="fot">Tjing visar ibland Tjing-rating och ibland PDGA-rating. Tillägget lägger bara till den som saknas.</p>
-<p class="fot">* efter ett snitt betyder att någon i laget saknar rating och inte är medräknad.</p>
-<p class="fot">Inofficiellt tillägg, utan koppling till Tjing eller PDGA.</p>
+<p class="fot" data-text>Tjing visar ibland Tjing-rating och ibland PDGA-rating. Tillägget lägger bara till den som saknas.</p>
+<p class="fot" data-text>* efter ett snitt betyder att någon i laget saknar rating och inte är medräknad.</p>
+<p class="fot" data-text>Inofficiellt tillägg, utan koppling till Tjing eller PDGA.</p>
+<label class="sprak"><span data-text>Språk</span>
+  <select id="sprak">
+    <option value="auto" data-text>Automatiskt</option>
+    <option value="sv" lang="sv">Svenska</option>
+    <option value="en" lang="en">English</option>
+  </select>
+</label>
 <script src="kolumner.js"></script>
 <script src="installningar.js"></script>
 </body>

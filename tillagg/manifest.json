@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Rating for Tjing (unofficial)",
+  "name": "__MSG_namn__",
+  "default_locale": "en",
   "short_name": "Rating",
-  "version": "1.12.2",
-  "description": "Visar både PDGA-rating och Tjing-rating i spelar- och laglistor på tjing.se, och låter dig sortera på dem.",
+  "version": "1.13.0",
+  "description": "__MSG_beskrivning__",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "permissions": ["storage"],
-  "action": { "default_popup": "installningar.html", "default_title": "Välj kolumner" },
+  "action": { "default_popup": "installningar.html", "default_title": "__MSG_valjKolumner__" },
   "options_ui": { "page": "installningar.html" },
   "content_scripts": [
     {

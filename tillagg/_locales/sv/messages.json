@@ -1,0 +1,11 @@
+{
+  "namn": {
+    "message": "Rating for Tjing (unofficial)"
+  },
+  "beskrivning": {
+    "message": "Visar både PDGA-rating och Tjing-rating i spelar- och laglistor på tjing.se, och låter dig sortera på dem."
+  },
+  "valjKolumner": {
+    "message": "Välj kolumner"
+  }
+}

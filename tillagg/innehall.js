@@ -620,7 +620,7 @@
       varden.forEach(([k, v]) => {
         const del = skapa('span', 'xk-del');
         if (k.rating) del.append(ikon(...R_IKON[k.rating]));
-        del.append((k.rating ? rNamn(k) : k.rubrik) + ' ');
+        del.append((k.rating ? rNamn(k) : oversatt(k.rubrik)) + ' ');
         const tal = skapa('span', 'xk-tal');
         tal.append(...[v].flat());
         del.append(tal);
@@ -767,7 +767,7 @@
   // finns alltid, så att kolumnerna inte hoppar när man sorterar.
   const duk = document.createElement('canvas').getContext('2d');
   function rubrikBredd(k, huvud, forsta) {
-    const text = k.rating ? rNamn(k) : k.rubrik;
+    const text = k.rating ? rNamn(k) : oversatt(k.rubrik);
     const synliga = egnaRubriker(huvud).filter(textRuta);
     const s = getComputedStyle(textElement(forsta ? synliga[0] : synliga.pop()));
     duk.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
@@ -839,7 +839,7 @@
     }
     b.tabIndex = 0;
     b.setAttribute('role', 'button');
-    b.setAttribute('aria-label', `Sortera på ${k.namnSmal || k.namn}`);
+    b.setAttribute('aria-label', `${oversatt('Sortera på')} ${oversatt(k.namnSmal || k.namn)}`);
     b.addEventListener('click', e => { e.stopPropagation(); vaxlaSortering(k.id); });
     b.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vaxlaSortering(k.id); }
@@ -902,7 +902,7 @@
       huvud.querySelectorAll(':scope > .xk-nav, :scope > .xk-etikett').forEach(e => e.remove());
       if (egenSida >= 0) {
         const k = kolumner[egenSida];
-        huvud.append(rubrikKnapp(k, 'xk-etikett', k.namnSmal || k.namn));
+        huvud.append(rubrikKnapp(k, 'xk-etikett', oversatt(k.namnSmal || k.namn)));
       }
       nav = skapa('div', 'xk-nav');
       nav.dataset.signatur = signatur;
@@ -916,7 +916,7 @@
         nav.append(b);
       };
       const ga = steg => { egenSida += steg; rita(); };
-      knapp('M10 3 5 8l5 5', 'Föregående kolumn', egenSida >= 0 || tjingBakat, () => {
+      knapp('M10 3 5 8l5 5', oversatt('Föregående kolumn'), egenSida >= 0 || tjingBakat, () => {
         if (egenSida >= 0) ga(-1);
         else {
           nav.remove();   // Tjings egna pilar tar över direkt
@@ -924,7 +924,7 @@
           planera();
         }
       });
-      knapp('M6 3l5 5-5 5', 'Nästa kolumn', egenSida < kolumner.length - 1, () => ga(1));
+      knapp('M6 3l5 5-5 5', oversatt('Nästa kolumn'), egenSida < kolumner.length - 1, () => ga(1));
       huvud.append(nav);
     }
     const stil = getComputedStyle(huvud);
@@ -1187,9 +1187,9 @@
       el = skapa('xk-rubriker', 'xk-rubriker ' + (t.resultat ? 'xk-hoger' : 'xk-bred'));
       el.dataset.signatur = signatur;
       kolumner.forEach(k => {
-        const r = rubrikKnapp(k, 'xk-rubrik', k.rubrik);
+        const r = rubrikKnapp(k, 'xk-rubrik', oversatt(k.rubrik));
         r.style.width = k.bredd + 'px';
-        r.title = k.namn;
+        r.title = oversatt(k.namn);
         el.append(r);
       });
       if (antalSidor > 1) {
@@ -1204,8 +1204,8 @@
           b.addEventListener('click', e => { e.stopPropagation(); bredSida += steg; rita(); });
           nav.append(b);
         };
-        knapp('M10 3 5 8l5 5', 'Föregående kolumner', -1, bredSida > 0);
-        knapp('M6 3l5 5-5 5', 'Fler kolumner', 1, bredSida < antalSidor - 1);
+        knapp('M10 3 5 8l5 5', oversatt('Föregående kolumner'), -1, bredSida > 0);
+        knapp('M6 3l5 5-5 5', oversatt('Fler kolumner'), 1, bredSida < antalSidor - 1);
         el.append(nav);
       }
       t.huvud.append(el);
@@ -1229,9 +1229,10 @@
     timer = setTimeout(() => { vantarSedan = 0; rita(); }, Date.now() - vantarSedan > 420 ? 0 : 80);
   }
 
-  chrome.storage.sync.get(STANDARDVAL, sparat => { val = sparat; planera(); });
+  chrome.storage.sync.get(STANDARDVAL, sparat => { val = sparat; valjSprak(val.sprak); planera(); });
   chrome.storage.onChanged.addListener(andringar => {
     for (const [id, a] of Object.entries(andringar)) if (id in STANDARDVAL) val[id] = a.newValue ?? STANDARDVAL[id];
+    if (andringar.sprak) { valjSprak(val.sprak); rensa(); }
     planera();
   });
   // Tjing har alla kolumner kvar i sidan och byter genom att dölja och visa dem.

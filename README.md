@@ -40,7 +40,7 @@ I Firefox försvinner ett tillägg som installerats så här när webbläsaren s
 Tillägg som installerats för hand uppdateras inte av sig själva. Ladda ner den nya versionen, ersätt filerna i mappen och klicka på uppdateringspilen på tilläggssidan.
 
 ## Använda
-Öppna anmälda, väntelistan eller resultatet i en tävling på tjing.se. Klicka på en rubrik för att sortera. Klicka på tilläggets ikon för att välja kolumner.
+Öppna anmälda, väntelistan eller resultatet i en tävling på tjing.se. Klicka på en rubrik för att sortera. Klicka på tilläggets ikon för att välja kolumner och språk (svenska eller engelska).
 
 ## Integritet
 Tillägget skickar inget till utvecklaren. Läs [integritetspolicyn](https://peiza.github.io/rating-for-tjing/).

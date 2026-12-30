@@ -35,4 +35,37 @@ const KOLUMNER = [
     visa: String }
 ];
 
-const STANDARDVAL = Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard]));
+const STANDARDVAL = { ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])), sprak: 'auto' };
+
+// Texterna skrivs på svenska i koden och slås upp här när engelska är valt
+const ENGELSKA = {
+  "PDGA-rating": "PDGA rating",
+  "Tjing-rating": "Tjing rating",
+  "Skillnad (PDGA minus Tjing)": "Difference (PDGA minus Tjing)",
+  "Skillnad (Tjing minus PDGA)": "Difference (Tjing minus PDGA)",
+  "Både lagnamn och spelarnamn": "Both team name and player names",
+  "Lagets snitt, PDGA-rating": "Team average, PDGA rating",
+  "Lagets snitt, Tjing-rating": "Team average, Tjing rating",
+  "Snitt PDGA": "Avg PDGA",
+  "Snitt Tjing": "Avg Tjing",
+  "Sortera på": "Sort by",
+  "Föregående kolumn": "Previous column",
+  "Nästa kolumn": "Next column",
+  "Föregående kolumner": "Previous columns",
+  "Fler kolumner": "More columns",
+  "Välj kolumner": "Choose columns",
+  "Bara i lagtävlingar": "Team events only",
+  "Språk": "Language",
+  "Automatiskt": "Automatic",
+  "Visas i spelar-, lag- och resultatlistor på tjing.se. Ändringar syns direkt.": "Shown in player, team and results lists on tjing.se. Changes take effect right away.",
+  "Tjing visar ibland Tjing-rating och ibland PDGA-rating. Tillägget lägger bara till den som saknas.": "Tjing shows either the Tjing rating or the PDGA rating. The extension only adds the missing one.",
+  "* efter ett snitt betyder att någon i laget saknar rating och inte är medräknad.": "* after an average means that someone on the team has no rating and is not included.",
+  "Inofficiellt tillägg, utan koppling till Tjing eller PDGA.": "Unofficial extension, not affiliated with Tjing or the PDGA."
+};
+
+let engelska = false;
+const oversatt = text => (engelska && ENGELSKA[text]) || text;
+// 'sv', 'en' eller 'auto', som följer webbläsarens språk
+function valjSprak(sprak) {
+  engelska = sprak === 'en' || (sprak !== 'sv' && !/^sv\b/i.test(chrome.i18n.getUILanguage()));
+}

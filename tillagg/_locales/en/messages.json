@@ -1,0 +1,11 @@
+{
+  "namn": {
+    "message": "Rating for Tjing (unofficial)"
+  },
+  "beskrivning": {
+    "message": "Shows both PDGA ratings and Tjing ratings in player and team lists on tjing.se, and lets you sort by them."
+  },
+  "valjKolumner": {
+    "message": "Choose columns"
+  }
+}
