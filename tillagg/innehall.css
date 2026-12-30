@@ -34,12 +34,18 @@
 .xk-del { flex: none; }
 .xk-tal { color: #2f323c; }
 
+/* Grupperna: rating under klassen, i höjd med efternamnet */
+.xk-grupp { position: absolute !important; z-index: 1; display: flex !important; align-items: center; gap: 8px; white-space: nowrap; visibility: visible !important; opacity: 1 !important; }
+
+/* Smal resultatsida med en spelare per rad: rating till höger om namnet */
+.xk-bredvid .xk-linje { position: absolute; right: 0; gap: 8px; }
+
 /* R-ikonen före rating, som på Tjing */
 .xk-rtext { display: inline-flex !important; align-items: center; }
 .xk-r { width: 12px; height: 12px; flex: none; margin-right: 4px; }
 .xk-romb { width: 15px; height: 15px; }
 .xk-r path { fill: currentColor; fill-rule: evenodd; stroke: none; }
-.xk-del .xk-r { display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }
+.xk-del .xk-r { fill: #7f8297; color: #7f8297; display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }
 .xk-del .xk-romb { width: 12px; height: 12px; vertical-align: -2px; }
 
 /* PDGA-rating länkar till pdga.com */
@@ -61,7 +67,7 @@
 
 /* Tjings övergångar ska inte animera våra element */
 .xk-celler, .xk-rubriker, .xk-nav, .xk-etikett,
-.xk-namnlista, .xk-lagnamn, .xk-under, .xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }
+.xk-namnlista, .xk-lagnamn, .xk-under, .xk-grupp, .xk-grupp *, .xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }
 
 /* Tjings regler för rader och rubriker ska inte kunna dölja våra kolumner */
 .xk-celler, .xk-cell, .xk-varde, .xk-rubriker, .xk-rubrik { visibility: visible !important; opacity: 1 !important; }

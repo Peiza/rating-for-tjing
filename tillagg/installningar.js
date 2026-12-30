@@ -1,5 +1,6 @@
 const form = document.getElementById('val');
 const sprakval = document.getElementById('sprak');
+const gruppval = document.getElementById('grupper');
 const texter = [...document.querySelectorAll('[data-text]')].map(el => [el, el.textContent]);
 
 function rita(val) {
@@ -8,6 +9,7 @@ function rita(val) {
   texter.forEach(([el, text]) => { el.textContent = oversatt(text); });
   sprakval.value = val.sprak;
   sprakval.setAttribute('aria-label', oversatt(sprakval.dataset.etikett));
+  gruppval.value = val.grupper;
   form.replaceChildren();
   KOLUMNER.forEach((k, i) => {
     if (k.lagsnitt && !KOLUMNER[i - 1]?.lagsnitt) {
@@ -36,5 +38,6 @@ function rita(val) {
 }
 
 const las = () => chrome.storage.sync.get(STANDARDVAL, rita);
+gruppval.addEventListener('change', () => chrome.storage.sync.set({ grupper: gruppval.value }));
 sprakval.addEventListener('change', () => chrome.storage.sync.set({ sprak: sprakval.value }, las));
 las();
