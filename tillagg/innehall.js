@@ -1020,6 +1020,21 @@
     });
   }
 
+  // Är anmälan öppen låter Tjing raden med Shortcuts och Register now ligga kvar under menyn på
+  // breda skärmar. Den tar mycket plats, så med fast rubrikrad får den följa med sidan upp.
+  function slappRaden() {
+    if (innerWidth < 768 || !klistrade.size) return;   // smala skärmar har valmenyerna där, och de göms av Tjing
+    const flik = 'a[href*="/event/"]';
+    for (let el = [...klistrade][0].parentElement, i = 0, klar = false; !klar && el && el !== document.body && i < 8; el = el.parentElement, i++) {
+      for (let s = el.previousElementSibling; s; s = s.previousElementSibling) {
+        klar = klar || s.matches(flik) || !!s.querySelector(flik);
+        if (getComputedStyle(s).position !== 'sticky' || s.matches('nav')) continue;
+        satt(s, 'position', 'relative');
+        satt(s, 'top', 'auto');
+      }
+    }
+  }
+
   function fastRubriker(huvuden) {
     const dold = /^hidden$/, synlig = /^(visible|clip)$/;
     huvuden.forEach(huvud => {
@@ -1043,6 +1058,7 @@
       ['border-top-left-radius', 'border-top-right-radius'].forEach(horn => satt(huvud, horn, `var(--xk-horn, ${getComputedStyle(huvud).getPropertyValue(horn)})`));
       klistrade.add(huvud);
     });
+    slappRaden();
     mattTopp();
     rakaHorn();
     foljMenyn();
