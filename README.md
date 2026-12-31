@@ -18,7 +18,7 @@ Inofficiellt webbläsartillägg, utan koppling till Tjing eller PDGA. Hette tidi
 - Rubrikraden sitter kvar högst upp när du skrollar i listorna
 - Fungerar i anmälningslistor, väntelistor, resultat, grupper och statistik
 
-**Spelarlista, sorterad på PDGA-rating**
+**Spelarlista med PDGA-rating, Tjing-rating och skillnaden**
 
 ![Spelarlista med PDGA-rating och Tjing-rating, påhittade spelare](docs/spelarlista.png)
 
