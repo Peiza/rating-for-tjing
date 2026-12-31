@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.27.6
+// @version      1.27.7
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -1101,6 +1101,8 @@ function valjSprak(sprak) {
   const syns = farg => !/^(transparent|rgba\(.*, 0\))$/.test(farg);
   const malad = el => ['', '::before', '::after'].some(del => syns(getComputedStyle(el, del || null).backgroundColor));
 
+  const tonad = el => ['', '::before', '::after'].some(del => /gradient/.test(getComputedStyle(el, del || null).backgroundImage));
+
   // Tjings menyrad på smala skärmar är målad med en toning, från vitt till genomskinligt, och
   // slutar en bit nedanför knapparna. När raden göms blir toningen kvar överst. Därför räknas
   // bara det som syns i raden, och rubrikraden läggs ovanpå toningen.
@@ -1129,11 +1131,13 @@ function valjSprak(sprak) {
         for (let el = traff; el && el !== document.body; el = el.parentElement) {
           const s = getComputedStyle(el), b = el.getBoundingClientRect();
           if (+s.opacity < 0.1 || s.visibility === 'hidden') synlig = false;
-          if (/fixed|sticky/.test(s.position) && b.top <= innan + 1 && b.height < 240 && b.width > innerWidth * 0.6) rad = el;
+          if (/fixed|sticky/.test(s.position) && b.top <= innan + 4 && b.height < 240 && b.width > innerWidth * 0.6) rad = el;
           if (rad) hogst = Math.max(hogst, +s.zIndex || 0);
         }
         if (!rad || !synlig) continue;
-        const tackande = malad(rad);
+        // Är anmälan öppen följer raden med Shortcuts och Register now med under menyn på breda skärmar.
+        // Den räknas alltid hel, så att menyn i den kan fällas ner över rubrikraden.
+        const tackande = malad(rad) || (innerWidth >= 768 && tonad(rad));
         // Under en målad meny går rubrikraden in en punkt, annars blir det en glipa när webbläsaren är zoomad
         const nere = tackande ? Math.max(0, Math.floor(rad.getBoundingClientRect().bottom) - 1) : Math.round(innehallNere(rad));
         if (nere > kant) { kant = nere; tat = tackande; }
@@ -1141,6 +1145,8 @@ function valjSprak(sprak) {
       }
       if (kant === innan) break;
     }
+    // Tar det som ligger överst halva skärmen får rubrikraden följa med listan i stället
+    if (kant > innerHeight / 2) return { kant: -200, lager: 1, tat: false };
     return { kant, lager, tat };
   }
 
@@ -2239,7 +2245,19 @@ bak.addEventListener('click', e => { if (e.target === bak) oppna(false); });
 lyssnare.push(() => setTimeout(sprakText));
 
 // Tjing byter sida utan att ladda om
-const visaKnapp = () => { knapp.hidden = !/^\/event\//.test(location.pathname); if (knapp.hidden) oppna(false); };
+const visaKnapp = () => {
+  knapp.hidden = !/^\/event\//.test(location.pathname);
+  if (knapp.hidden) { oppna(false); return; }
+  // När anmälan är öppen har Tjing en fast knapp längst ner. Vår läggs ovanför den.
+  let topp = innerHeight;
+  document.elementsFromPoint(innerWidth / 2, innerHeight - 8).forEach(traff => {
+    for (let el = traff; el && el !== document.body; el = el.parentElement) {
+      const b = el.getBoundingClientRect();
+      if (getComputedStyle(el).position === 'fixed' && b.height < innerHeight / 3 && b.width > innerWidth * 0.5) topp = Math.min(topp, b.top);
+    }
+  });
+  knapp.style.marginBottom = Math.round(innerHeight - topp) + 'px';
+};
 visaKnapp();
 setInterval(visaKnapp, 1000);
 

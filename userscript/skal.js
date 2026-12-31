@@ -89,7 +89,19 @@ bak.addEventListener('click', e => { if (e.target === bak) oppna(false); });
 lyssnare.push(() => setTimeout(sprakText));
 
 // Tjing byter sida utan att ladda om
-const visaKnapp = () => { knapp.hidden = !/^\/event\//.test(location.pathname); if (knapp.hidden) oppna(false); };
+const visaKnapp = () => {
+  knapp.hidden = !/^\/event\//.test(location.pathname);
+  if (knapp.hidden) { oppna(false); return; }
+  // När anmälan är öppen har Tjing en fast knapp längst ner. Vår läggs ovanför den.
+  let topp = innerHeight;
+  document.elementsFromPoint(innerWidth / 2, innerHeight - 8).forEach(traff => {
+    for (let el = traff; el && el !== document.body; el = el.parentElement) {
+      const b = el.getBoundingClientRect();
+      if (getComputedStyle(el).position === 'fixed' && b.height < innerHeight / 3 && b.width > innerWidth * 0.5) topp = Math.min(topp, b.top);
+    }
+  });
+  knapp.style.marginBottom = Math.round(innerHeight - topp) + 'px';
+};
 visaKnapp();
 setInterval(visaKnapp, 1000);
 
