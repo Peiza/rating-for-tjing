@@ -909,37 +909,54 @@
   const syns = farg => !/^(transparent|rgba\(.*, 0\))$/.test(farg);
   const malad = el => ['', '::before', '::after'].some(del => syns(getComputedStyle(el, del || null).backgroundColor));
 
-  // Bara det som verkligen täcker listan räknas. Tjing lämnar ibland kvar en tom,
-  // genomskinlig låda överst när menyn är gömd.
+  // Tjings menyrad på smala skärmar är målad med en toning, från vitt till genomskinligt, och
+  // slutar en bit nedanför knapparna. När raden göms blir toningen kvar överst. Därför räknas
+  // bara det som syns i raden, och rubrikraden läggs ovanpå toningen.
+  function innehallNere(rad) {
+    let nere = 0;
+    rad.querySelectorAll('*').forEach(el => {
+      const s = getComputedStyle(el);
+      if (s.visibility === 'hidden' || +s.opacity < 0.1) return;
+      const text = [...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim());
+      if (text || /^(svg|img|select|input|button)$/i.test(el.tagName) || malad(el) || (parseFloat(s.borderBottomWidth) && syns(s.borderBottomColor))) nere = Math.max(nere, el.getBoundingClientRect().bottom);
+    });
+    nere = Math.min(nere, rad.getBoundingClientRect().bottom);
+    return nere <= 2 ? 0 : nere + Math.min(8, nere);
+  }
+
   function menyhojd() {
-    let kant = 0;
-    const iListan = el => [...klistrade].some(h => h.contains(el) ||
-      (h.parentElement?.contains(el) && el !== h.parentElement && h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+    let kant = 0, lager = 1;
+    const efter = el => [...klistrade].some(h => h.parentElement?.contains(el) && el !== h.parentElement && h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
     for (let varv = 0; varv < 3; varv++) {
       const innan = kant;
       for (const traff of document.elementsFromPoint(innerWidth / 2, kant + 3)) {
-        if (iListan(traff)) break;   // resten ligger bakom listan
-        let hittad = 0, synlig = true, bredd = 0, nere = 0;
+        if ([...klistrade].some(h => h.contains(traff))) continue;
+        if (efter(traff)) break;   // resten ligger bakom listan
+        let rad = null, hogst = 1, synlig = true;
         for (let el = traff; el && el !== document.body; el = el.parentElement) {
           const s = getComputedStyle(el), b = el.getBoundingClientRect();
           if (+s.opacity < 0.1 || s.visibility === 'hidden') synlig = false;
-          if (malad(el) && b.width >= bredd) { bredd = b.width; nere = Math.max(nere, b.bottom); }
-          if (/fixed|sticky/.test(s.position) && b.top <= innan + 1 && b.height < 160 && b.width > innerWidth * 0.6 && bredd > b.width * 0.9) hittad = Math.max(hittad, nere);
+          if (/fixed|sticky/.test(s.position) && b.top <= innan + 1 && b.height < 240 && b.width > innerWidth * 0.6) rad = el;
+          if (rad) hogst = Math.max(hogst, +s.zIndex || 0);
         }
-        if (synlig) kant = Math.max(kant, Math.round(hittad));
+        if (!rad || !synlig) continue;
+        const tackande = malad(rad);
+        kant = Math.max(kant, Math.round(tackande ? rad.getBoundingClientRect().bottom : innehallNere(rad)));
+        if (!tackande) lager = Math.max(lager, hogst + 1);
       }
       if (kant === innan) break;
     }
-    return kant;
+    return { kant, lager };
   }
 
   // Läget står i en variabel på html, som vi inte bevakar, så att skrollning inte ritar om listan
-  let topp = -1, foljer = 0, foljTill = 0;
+  let topp = '', foljer = 0, foljTill = 0;
   function mattTopp() {
-    const ny = menyhojd();
-    if (ny === topp) return false;
-    topp = ny;
-    document.documentElement.style.setProperty('--xk-topp', ny + 'px');
+    const { kant, lager } = menyhojd();
+    if (`${kant} ${lager}` === topp) return false;
+    topp = `${kant} ${lager}`;
+    document.documentElement.style.setProperty('--xk-topp', kant + 'px');
+    document.documentElement.style.setProperty('--xk-lager', lager);
     return true;
   }
 
@@ -1001,7 +1018,7 @@
       klippta.forEach(el => satt(el, 'overflow', 'clip'));
       satt(huvud, 'position', 'sticky');
       satt(huvud, 'top', 'var(--xk-topp, 0px)');
-      satt(huvud, 'z-index', '1');
+      satt(huvud, 'z-index', 'var(--xk-lager, 1)');
       klistrade.add(huvud);
     });
     mattTopp();
@@ -1016,6 +1033,7 @@
     let lager = 1, klar = false;   // rubrikraderna ligger på 1
     for (let el = rader[0]?.rad.parentElement, i = 0; !klar && el && el !== document.body && i < 8; el = el.parentElement, i++) {
       for (let s = el.previousElementSibling; s; s = s.previousElementSibling) {
+        if (klistrade.has(s)) continue;
         klar = klar || s.matches(flik) || !!s.querySelector(flik);
         const stil = getComputedStyle(s);
         // Har Tjing gett den en egen plats räcker det om den redan ligger över resten
