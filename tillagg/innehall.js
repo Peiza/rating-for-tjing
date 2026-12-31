@@ -456,7 +456,9 @@
     }, 4000);
   }
 
+  let ritar = false;
   function rita() {
+    ritar = true;
     // Raderna återställs och ritas om i samma steg. Utan det här tror webbläsaren att
     // innehållet ovanför har flyttats och skrollar sidan för att kompensera.
     const rot = document.documentElement;
@@ -465,11 +467,16 @@
     rot.style.setProperty('overflow-anchor', 'none');
     tabeller = null;
     klistrade.clear();
+    flikar = null;
     try {
       ritaOm();
       if (tabeller) {
         if (val.fastRubrik) fastRubriker(tabeller.huvuden);
         lyftMenyer(tabeller.rader);
+        if (flikar) {
+          flikar.block.offsetWidth;   // först på plats, sedan övergången, annars blinkar de när listan ritas om
+          flikar.block.style.setProperty('transition', 'transform .2s');
+        }
       }
     } catch (e) {
       console.warn('[Rating+ for Tjing]', e);
@@ -480,6 +487,7 @@
       if (ankring) rot.style.setProperty('overflow-anchor', ankring);
       else rot.style.removeProperty('overflow-anchor');
       observator.takeRecords();   // våra egna ändringar ska inte väcka oss igen
+      ritar = false;
     }
   }
 
@@ -914,20 +922,25 @@
   // Tjings menyrad på smala skärmar är målad med en toning, från vitt till genomskinligt, och
   // slutar en bit nedanför knapparna. När raden göms blir toningen kvar överst. Därför räknas
   // bara det som syns i raden, och rubrikraden läggs ovanpå toningen.
-  function innehallNere(rad) {
-    let nere = 0;
+  function nederst(rad) {
+    let nere = -Infinity;
     rad.querySelectorAll('*').forEach(el => {
       const s = getComputedStyle(el);
       if (s.visibility === 'hidden' || +s.opacity < 0.1) return;
       const text = [...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim());
       if (text || /^(svg|img|select|input|button)$/i.test(el.tagName) || malad(el) || (parseFloat(s.borderBottomWidth) && syns(s.borderBottomColor))) nere = Math.max(nere, el.getBoundingClientRect().bottom);
     });
-    nere = Math.min(nere, rad.getBoundingClientRect().bottom);
+    return Math.min(nere, rad.getBoundingClientRect().bottom);
+  }
+
+  function innehallNere(rad) {
+    const nere = nederst(rad);
     // En smal rest av knapparna kan sticka ner när raden är gömd. Den täcker vi.
     return nere <= 12 ? 0 : Math.min(nere + 8, (nere - 12) * 2);
   }
 
   function menyhojd() {
+    const bredd = Math.min(innerWidth * 0.6, [...klistrade][0]?.getBoundingClientRect().width * 0.9 || Infinity);   // mycket breda skärmar har listan i mitten
     let kant = 0, lager = 1, tat = true;   // tat: rubrikraden ligger dikt an mot det ovanför
     const efter = el => [...klistrade].some(h => h.parentElement?.contains(el) && el !== h.parentElement && h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
     for (let varv = 0; varv < 3; varv++) {
@@ -939,7 +952,7 @@
         for (let el = traff; el && el !== document.body; el = el.parentElement) {
           const s = getComputedStyle(el), b = el.getBoundingClientRect();
           if (+s.opacity < 0.1 || s.visibility === 'hidden') synlig = false;
-          if (/fixed|sticky/.test(s.position) && b.top <= innan + 4 && b.height < 240 && b.width > innerWidth * 0.6) rad = el;
+          if (el === flikar?.block || (/fixed|sticky/.test(s.position) && b.top <= innan + 4 && b.height < 240 && b.width > bredd)) rad = el;
           if (rad) hogst = Math.max(hogst, +s.zIndex || 0);
         }
         if (!rad || !synlig) continue;
@@ -965,12 +978,31 @@
   function rakaHorn() {
     const byt = [...klistrade].filter(h => (dikt !== null && Math.abs(h.getBoundingClientRect().top - dikt) < 1) !== !!h.style.getPropertyValue('--xk-horn'));
     if (!byt.length) return;
-    if (observator.takeRecords().length) planera();
+    if (observator.takeRecords().length && !ritar) planera();
     byt.forEach(h => (h.style.getPropertyValue('--xk-horn') ? h.style.removeProperty('--xk-horn') : h.style.setProperty('--xk-horn', '0px')));
     observator.takeRecords();   // vår egen ändring
   }
 
+  // På breda skärmar är det bara flikarna som får ligga kvar. Allt annat ovanför listan följer med
+  // sidan, hur Tjing än har byggt det. Det kan ligga en bit ner, under platsen för menyn.
+  function slappOvriga() {
+    if (!flikar) return;
+    const lista = [...klistrade], traffar = new Set();
+    for (let y = 3; y < Math.min(260, innerHeight); y += 32) document.elementsFromPoint(innerWidth / 2, y).forEach(el => traffar.add(el));
+    traffar.forEach(traff => {
+      if (traff.closest('[role="dialog"]') || flikar.block.contains(traff)) return;
+      for (let el = traff; el && el !== document.body; el = el.parentElement) {
+        if (!/fixed|sticky/.test(getComputedStyle(el).position) || el.getBoundingClientRect().height >= 240) continue;
+        if (!lista.every(h => el.compareDocumentPosition(h) === Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        if (observator.takeRecords().length && !ritar) planera();
+        slapp(el, 'relative');
+        observator.takeRecords();   // vår egen ändring
+      }
+    });
+  }
+
   function mattTopp() {
+    slappOvriga();
     const { kant, lager, tat } = menyhojd();
     dikt = tat ? kant : null;
     if (`${kant} ${lager}` === topp) return false;
@@ -1020,19 +1052,71 @@
     });
   }
 
-  // Är anmälan öppen låter Tjing raden med Shortcuts och Register now ligga kvar under menyn på
-  // breda skärmar. Den tar mycket plats, så med fast rubrikrad får den följa med sidan upp.
+  // På breda skärmar låter Tjing sin meny ligga kvar överst, och är anmälan öppen även raden med
+  // Shortcuts och Register now. Med fast rubrikrad får de följa med sidan upp, så att listan får
+  // plats. Flikarna (Home, Results, Players ...) glider i stället fram när man skrollar uppåt.
+  // Smala skärmar har valmenyerna där, och dem sköter Tjing.
+  let flikar = null;
+
+  function slapp(el, lage) {
+    satt(el, 'position', lage);
+    if (lage === 'relative') satt(el, 'top', 'auto');
+    ['position', 'top'].forEach(stil => el.style.setProperty(stil, el.style.getPropertyValue(stil), 'important'));
+  }
+
   function slappRaden() {
-    if (innerWidth < 768 || !klistrade.size) return;   // smala skärmar har valmenyerna där, och de göms av Tjing
-    const flik = 'a[href*="/event/"]';
-    for (let el = [...klistrade][0].parentElement, i = 0, klar = false; !klar && el && el !== document.body && i < 8; el = el.parentElement, i++) {
-      for (let s = el.previousElementSibling; s; s = s.previousElementSibling) {
-        klar = klar || s.matches(flik) || !!s.querySelector(flik);
-        if (getComputedStyle(s).position !== 'sticky' || s.matches('nav')) continue;
-        satt(s, 'position', 'relative');
-        satt(s, 'top', 'auto');
-      }
+    flikar = null;
+    if (innerWidth < 768 || !klistrade.size) return;
+    const lank = 'a[href*="/event/"]', huvud = [...klistrade][0];
+    let block = null;
+    for (let el = huvud.parentElement, i = 0; !block && el && el !== document.body && i < 8; el = el.parentElement, i++) {
+      for (let s = el.previousElementSibling; s && !block; s = s.previousElementSibling) if (s.matches(lank) || s.querySelector(lank)) block = s;
     }
+    // Tjings meny ligger fast redan från början. Raden med Shortcuts släpps när den lägger sig överst.
+    document.querySelectorAll('nav').forEach(nav => {
+      for (let el = nav; el && el !== document.body && !el.contains(huvud) && !el.contains(block); el = el.parentElement) {
+        const lage = getComputedStyle(el).position;
+        if (/fixed|sticky/.test(lage) && el.getBoundingClientRect().height < 160) slapp(el, lage === 'fixed' ? 'absolute' : 'relative');
+      }
+    });
+    if (!block || !block.nextElementSibling) return;
+    // Flikarna kan ligga i samma låda som tävlingens namn, och ha tomt utrymme under sig.
+    // Lådan fastnar så högt upp att bara flikarna syns, och det tomma blir marginal i stället.
+    const rad = block.matches('nav') ? block : block.querySelector('nav') || block;
+    const b = block.getBoundingClientRect(), r = rad.getBoundingClientRect(), slut = nederst(rad), hojd = Math.round(slut - r.top);
+    if (hojd < 20 || hojd > 120) return;
+    const luft = Math.max(0, b.bottom - slut);
+    flikar = { block, hojd, avstand: block.nextElementSibling.getBoundingClientRect().top - slut };
+    if (luft > 1) {
+      satt(block, 'margin-bottom', parseFloat(getComputedStyle(block).marginBottom) + luft + 'px');
+      // Alla mått är tagna innan något ändras
+      new Map([[rad, r], [block, b]]).forEach((a, el) => {
+        satt(el, 'box-sizing', 'border-box');
+        satt(el, 'padding-bottom', '0px');
+        satt(el, 'height', a.height - (a.bottom - slut) + 'px');
+      });
+    }
+    const sidan = getComputedStyle(document.body).backgroundColor;
+    satt(block, 'position', 'sticky');
+    satt(block, 'top', Math.round(b.top - r.top) + 'px');
+    if (!farg(block)) satt(block, 'background-color', syns(sidan) ? sidan : '#fff');
+    satt(block, 'transform', 'var(--xk-flikar, none)');
+    visaFlikar();
+  }
+
+  // Neråt göms flikarna, en liten bit uppåt tar fram dem. På sin vanliga plats syns de alltid.
+  let senastY = 0, vande = 0, gomda = false;
+  function visaFlikar() {
+    if (!flikar) return;
+    if (!ritar) {   // under en omritning kan sidan flytta sig en kort stund, och det är inte skrollning
+      const y = Math.max(0, scrollY);
+      if ((y > senastY) !== (senastY > vande)) vande = senastY;   // här vände skrollningen
+      if (y - vande > 4) gomda = true;
+      else if (vande - y > 12) gomda = false;
+      senastY = y;
+    }
+    const forbi = flikar.block.nextElementSibling?.getBoundingClientRect().top - flikar.avstand < 0;
+    document.documentElement.style.setProperty('--xk-flikar', gomda && forbi ? `translateY(-${flikar.hojd + 2}px)` : 'none');
   }
 
   function fastRubriker(huvuden) {
@@ -2010,7 +2094,7 @@
     attributes: true, attributeFilter: ['class', 'style', 'hidden']
   });
   addEventListener('resize', () => { planera(); foljMenyn(); });
-  addEventListener('scroll', foljMenyn, { passive: true });
+  addEventListener('scroll', () => { visaFlikar(); foljMenyn(); }, { passive: true });
   // Animerar Tjing listan mäter vi om när det är klart
   document.addEventListener('transitionend', e => { if (tabellYta?.contains(e.target)) planera(); }, true);
   document.fonts?.ready.then(planera);
