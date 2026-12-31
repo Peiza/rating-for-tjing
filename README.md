@@ -21,9 +21,13 @@ Inofficiellt webbläsartillägg, utan koppling till Tjing eller PDGA. Hette tidi
 
 ## iPhone och iPad
 
-Kräver appen [Userscripts](https://github.com/quoid/userscripts), som är gratis, och iOS 16.4 eller senare.
+Kräver iOS 16.4 eller senare och gratisappen **Userscripts** av Justin Wasack. Så här ser den ut i App Store:
 
-1. Installera Userscripts från App Store, öppna appen och välj en mapp för skripten.
+<a href="https://apps.apple.com/app/userscripts/id1463298887"><img src="https://raw.githubusercontent.com/quoid/userscripts/dfd3a174abab228c082434d53be58c4acf481404/public/ext/safari-15/images/icon-256.png" alt="Ikonen för appen Userscripts: tecknen &lt;/&gt; på ljus botten" width="96"></a>
+
+**[Hämta Userscripts i App Store](https://apps.apple.com/app/userscripts/id1463298887)**
+
+1. Installera [Userscripts](https://apps.apple.com/app/userscripts/id1463298887), öppna appen och välj en mapp för skripten.
 2. Slå på Userscripts bland Safaris tillägg i Inställningar.
 3. Öppna [skriptet](https://raw.githubusercontent.com/Peiza/rating-for-tjing/main/userscript/rating-plus-for-tjing.user.js) i Safari, öppna Userscripts från sidmenyn och installera.
 4. Öppna en tävling på tjing.se, öppna Userscripts från sidmenyn och tillåt det på tjing.se.
