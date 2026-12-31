@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.27.1
+// @version      1.27.2
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -1098,20 +1098,28 @@ function valjSprak(sprak) {
   // när man skrollar uppåt och göms när man skrollar neråt. Raden fastnar under det som syns.
   const klistrade = new Set();
 
+  const syns = farg => !/^(transparent|rgba\(.*, 0\))$/.test(farg);
+  const malad = el => ['', '::before', '::after'].some(del => syns(getComputedStyle(el, del || null).backgroundColor));
+
+  // Bara det som verkligen täcker listan räknas. Tjing lämnar ibland kvar en tom,
+  // genomskinlig låda överst när menyn är gömd.
   function menyhojd() {
     let kant = 0;
+    const iListan = el => [...klistrade].some(h => h.contains(el) ||
+      (h.parentElement?.contains(el) && el !== h.parentElement && h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
     for (let varv = 0; varv < 3; varv++) {
       const innan = kant;
-      document.elementsFromPoint(innerWidth / 2, kant + 3).forEach(traff => {
-        let hittad = 0, synlig = true;
+      for (const traff of document.elementsFromPoint(innerWidth / 2, kant + 3)) {
+        if (iListan(traff)) break;   // resten ligger bakom listan
+        let hittad = 0, synlig = true, bredd = 0, nere = 0;
         for (let el = traff; el && el !== document.body; el = el.parentElement) {
-          if (klistrade.has(el)) return;
           const s = getComputedStyle(el), b = el.getBoundingClientRect();
           if (+s.opacity < 0.1 || s.visibility === 'hidden') synlig = false;
-          if (/fixed|sticky/.test(s.position) && b.top <= innan + 1 && b.height < 160 && b.width > innerWidth * 0.6) hittad = Math.max(hittad, b.bottom);
+          if (malad(el) && b.width >= bredd) { bredd = b.width; nere = Math.max(nere, b.bottom); }
+          if (/fixed|sticky/.test(s.position) && b.top <= innan + 1 && b.height < 160 && b.width > innerWidth * 0.6 && bredd > b.width * 0.9) hittad = Math.max(hittad, nere);
         }
         if (synlig) kant = Math.max(kant, Math.round(hittad));
-      });
+      }
       if (kant === innan) break;
     }
     return kant;
@@ -1202,7 +1210,10 @@ function valjSprak(sprak) {
       for (let s = el.previousElementSibling; s; s = s.previousElementSibling) {
         klar = klar || s.matches(flik) || !!s.querySelector(flik);
         const stil = getComputedStyle(s);
-        if (!/^(auto|0)$/.test(stil.zIndex)) continue;
+        // Har Tjing gett den en egen plats räcker det om den redan ligger över resten
+        const egen = stil.zIndex === 'auto' ? 0 : +stil.zIndex;
+        if (egen < 0) continue;
+        if (egen > lager) { lager = egen; continue; }
         if (stil.position === 'static') satt(s, 'position', 'relative');
         satt(s, 'z-index', String(++lager));
       }
