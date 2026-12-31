@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.27.11
+// @version      1.27.12
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -663,6 +663,7 @@ function valjSprak(sprak) {
     rot.style.setProperty('overflow-anchor', 'none');
     tabeller = null;
     klistrade.clear();
+    flikar?.fasta?.forEach(el => el.style.setProperty('transition', 'none'));   // annars mäts de mitt i en glidning
     flikar = null;
     try {
       ritaOm();
@@ -676,7 +677,7 @@ function valjSprak(sprak) {
       if (val.doljMenyer && !flikar && TAVLING.test(location.pathname)) {
         slappRaden();
         if (flikar) {
-          lyftMenyer(flikar.block, 20);   // över kartor och annat på sidan
+          lyftMenyer(flikar.block, flikar.lager || 20);   // över kartor och annat på sidan
           mattTopp();
           foljMenyn();
         }
@@ -684,6 +685,7 @@ function valjSprak(sprak) {
       if (flikar) {
         flikar.block.offsetWidth;   // först på plats, sedan övergången, annars blinkar de när sidan ritas om
         flikar.block.style.setProperty('transition', 'transform .2s');
+        flikar.fasta?.forEach(el => el.style.setProperty('transition', 'top .2s'));
       }
     } catch (e) {
       console.warn('[Rating+ for Tjing]', e);
@@ -1288,11 +1290,15 @@ function valjSprak(sprak) {
       while (block && !block.nextElementSibling?.getClientRects().length) block = block.parentElement === document.body ? null : block.parentElement;
     }
     if (!block) return;
+    let menyn = 0;
     // Tjings meny ligger fast redan från början. Raden med Shortcuts släpps när den lägger sig överst.
     document.querySelectorAll('nav').forEach(nav => {
       for (let el = nav; el && el !== document.body && !(huvud && el.contains(huvud)) && !el.contains(block); el = el.parentElement) {
         const lage = getComputedStyle(el).position;
-        if (/fixed|sticky/.test(lage) && el.getBoundingClientRect().height < 160) slapp(el, lage === 'fixed' ? 'absolute' : 'relative');
+        const hojd = el.getBoundingClientRect().height;
+        if (!/fixed|sticky/.test(lage) || hojd >= 160) continue;
+        menyn = Math.max(menyn, hojd);
+        slapp(el, lage === 'fixed' ? 'absolute' : 'relative');
       }
     });
     if (!block.nextElementSibling) return;
@@ -1318,7 +1324,23 @@ function valjSprak(sprak) {
     satt(block, 'top', Math.round(b.top - r.top) + 'px');
     if (!farg(block)) satt(block, 'background-color', syns(sidan) ? sidan : '#fff');
     satt(block, 'transform', 'var(--xk-flikar, none)');
+    if (menyn) flyttaFasta(block, menyn);
     visaFlikar();
+  }
+
+  // Tjing har egna fasta delar, till exempel rubrikraden över hålen i en rond. De är inställda på
+  // att ligga under menyn. När den är borta flyttas de upp lika mycket, eller till under flikarna.
+  function flyttaFasta(block, menyn) {
+    flikar.fasta = [...block.parentElement.querySelectorAll('*')].filter(el => {
+      if (block.contains(el) || klistrade.has(el) || !(block.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+      const s = getComputedStyle(el), topp = parseFloat(s.top);
+      if (s.position !== 'sticky' || !(topp >= 30 && topp < 300)) return false;
+      flikar.lager = Math.max(flikar.lager || 20, (+s.zIndex || 0) + 1);
+      ramen.add(el);
+      satt(el, 'top', `calc(${topp - menyn}px + var(--xk-ner, 0px))`);
+      el.style.setProperty('top', el.style.top, 'important');
+      return true;
+    });
   }
 
   // Neråt göms flikarna, en liten bit uppåt tar fram dem. På sin vanliga plats syns de alltid.
@@ -1333,6 +1355,7 @@ function valjSprak(sprak) {
       senastY = y;
     }
     const forbi = flikar.block.nextElementSibling?.getBoundingClientRect().top - flikar.avstand < 0;
+    document.documentElement.style.setProperty('--xk-ner', (gomda && forbi ? 0 : flikar.hojd) + 'px');
     document.documentElement.style.setProperty('--xk-flikar', gomda && forbi ? `translateY(-${flikar.hojd + 2}px)` : 'none');
   }
 
