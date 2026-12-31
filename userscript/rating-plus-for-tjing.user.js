@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.27.10
+// @version      1.27.11
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -109,7 +109,7 @@ const KOLUMNER = [
 
 const STANDARDVAL = {
   ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
-  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true
+  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true
 };
 // Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
 // 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.
@@ -163,6 +163,7 @@ const ENGELSKA = {
   "Automatiskt": "Automatic",
   "Listor är Players, Teams, Results och Stats på tjing.se. Ändringar syns direkt.": "Lists are Players, Teams, Results and Stats on tjing.se. Changes take effect right away.",
   "Fast rubrikrad i listor": "Sticky header in lists",
+  "Göm menyer vid skrollning (dator)": "Hide menus on scroll (desktop)",
   "Spelarnas rating": "Player ratings",
   "Visa i listor": "Show in lists",
   "Skillnad (+/−)": "Difference (+/−)",
@@ -669,15 +670,15 @@ function valjSprak(sprak) {
         if (val.fastRubrik) fastRubriker(tabeller.huvuden);
         lyftMenyer(tabeller.rader[0]?.rad.parentElement);
       } else {
-        // Sidor utan lista: menyerna och flikarna beter sig likadant där
         aterstall(ramen);
-        if (val.fastRubrik && TAVLING.test(location.pathname)) {
-          slappRaden();
-          if (flikar) {
-            lyftMenyer(flikar.block, 20);   // över kartor och annat på sidan
-            mattTopp();
-            foljMenyn();
-          }
+      }
+      // Utan fast rubrikrad, och på sidor utan lista, tas menyerna om hand för sig
+      if (val.doljMenyer && !flikar && TAVLING.test(location.pathname)) {
+        slappRaden();
+        if (flikar) {
+          lyftMenyer(flikar.block, 20);   // över kartor och annat på sidan
+          mattTopp();
+          foljMenyn();
         }
       }
       if (flikar) {
@@ -1259,7 +1260,7 @@ function valjSprak(sprak) {
   }
 
   // På breda skärmar låter Tjing sin meny ligga kvar överst, och är anmälan öppen även raden med
-  // Shortcuts och Register now. Med fast rubrikrad får de följa med sidan upp, så att listan får
+  // Shortcuts och Register now. Med valet Göm menyer får de följa med sidan upp, så att listan får
   // plats. Flikarna (Home, Results, Players ...) glider i stället fram när man skrollar uppåt.
   // Smala skärmar har valmenyerna där, och dem sköter Tjing.
   let flikar = null;
@@ -1358,7 +1359,7 @@ function valjSprak(sprak) {
       ['border-top-left-radius', 'border-top-right-radius'].forEach(horn => satt(huvud, horn, `var(--xk-horn, ${getComputedStyle(huvud).getPropertyValue(horn)})`));
       klistrade.add(huvud);
     });
-    slappRaden();
+    if (val.doljMenyer) slappRaden();
     mattTopp();
     rakaHorn();
     foljMenyn();
@@ -2396,7 +2397,8 @@ const texter = [...document.querySelectorAll('[data-text]')].map(el => [el, el.t
 // En rad är kryssrutor (kolumnernas id) eller en meny (namnet på valet).
 const AVSNITT = [
   [null, [
-    ['Fast rubrikrad i listor', ['fastRubrik']]
+    ['Fast rubrikrad i listor', ['fastRubrik']],
+    ['Göm menyer vid skrollning (dator)', ['doljMenyer']]
   ]],
   ['Spelarnas rating', [
     ['Visa i listor', ['pdgaRating', 'tjingRating']],

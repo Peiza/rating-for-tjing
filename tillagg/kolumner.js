@@ -43,7 +43,7 @@ const KOLUMNER = [
 
 const STANDARDVAL = {
   ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
-  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true
+  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true
 };
 // Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
 // 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.
@@ -97,6 +97,7 @@ const ENGELSKA = {
   "Automatiskt": "Automatic",
   "Listor är Players, Teams, Results och Stats på tjing.se. Ändringar syns direkt.": "Lists are Players, Teams, Results and Stats on tjing.se. Changes take effect right away.",
   "Fast rubrikrad i listor": "Sticky header in lists",
+  "Göm menyer vid skrollning (dator)": "Hide menus on scroll (desktop)",
   "Spelarnas rating": "Player ratings",
   "Visa i listor": "Show in lists",
   "Skillnad (+/−)": "Difference (+/−)",

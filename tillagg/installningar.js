@@ -6,7 +6,8 @@ const texter = [...document.querySelectorAll('[data-text]')].map(el => [el, el.t
 // En rad är kryssrutor (kolumnernas id) eller en meny (namnet på valet).
 const AVSNITT = [
   [null, [
-    ['Fast rubrikrad i listor', ['fastRubrik']]
+    ['Fast rubrikrad i listor', ['fastRubrik']],
+    ['Göm menyer vid skrollning (dator)', ['doljMenyer']]
   ]],
   ['Spelarnas rating', [
     ['Visa i listor', ['pdgaRating', 'tjingRating']],

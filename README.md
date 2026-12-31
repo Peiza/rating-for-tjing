@@ -16,6 +16,7 @@ Inofficiellt webbläsartillägg, utan koppling till Tjing eller PDGA. Hette tidi
 - Visa lagets snittrating i lagtävlingar, för PDGA, Tjing eller blandat
 - Välj om du vill se lagnamn och spelare eller bara spelarna
 - Rubrikraden sitter kvar högst upp när du skrollar i listorna
+- På datorn göms menyerna när du skrollar ner, och flikarna kommer fram när du skrollar upp lite
 - Fungerar i anmälningslistor, väntelistor, resultat, grupper och statistik
 
 **Spelarlista med PDGA-rating, Tjing-rating och skillnaden**

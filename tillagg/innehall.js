@@ -477,15 +477,15 @@
         if (val.fastRubrik) fastRubriker(tabeller.huvuden);
         lyftMenyer(tabeller.rader[0]?.rad.parentElement);
       } else {
-        // Sidor utan lista: menyerna och flikarna beter sig likadant där
         aterstall(ramen);
-        if (val.fastRubrik && TAVLING.test(location.pathname)) {
-          slappRaden();
-          if (flikar) {
-            lyftMenyer(flikar.block, 20);   // över kartor och annat på sidan
-            mattTopp();
-            foljMenyn();
-          }
+      }
+      // Utan fast rubrikrad, och på sidor utan lista, tas menyerna om hand för sig
+      if (val.doljMenyer && !flikar && TAVLING.test(location.pathname)) {
+        slappRaden();
+        if (flikar) {
+          lyftMenyer(flikar.block, 20);   // över kartor och annat på sidan
+          mattTopp();
+          foljMenyn();
         }
       }
       if (flikar) {
@@ -1067,7 +1067,7 @@
   }
 
   // På breda skärmar låter Tjing sin meny ligga kvar överst, och är anmälan öppen även raden med
-  // Shortcuts och Register now. Med fast rubrikrad får de följa med sidan upp, så att listan får
+  // Shortcuts och Register now. Med valet Göm menyer får de följa med sidan upp, så att listan får
   // plats. Flikarna (Home, Results, Players ...) glider i stället fram när man skrollar uppåt.
   // Smala skärmar har valmenyerna där, och dem sköter Tjing.
   let flikar = null;
@@ -1166,7 +1166,7 @@
       ['border-top-left-radius', 'border-top-right-radius'].forEach(horn => satt(huvud, horn, `var(--xk-horn, ${getComputedStyle(huvud).getPropertyValue(horn)})`));
       klistrade.add(huvud);
     });
-    slappRaden();
+    if (val.doljMenyer) slappRaden();
     mattTopp();
     rakaHorn();
     foljMenyn();
