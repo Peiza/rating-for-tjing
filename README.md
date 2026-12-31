@@ -20,11 +20,11 @@ Inofficiellt webbläsartillägg, utan koppling till Tjing eller PDGA. Hette tidi
 
 **Spelarlista med PDGA-rating, Tjing-rating och skillnaden**
 
-![Spelarlista med PDGA-rating och Tjing-rating, påhittade spelare](docs/spelarlista.png)
+![Spelarlista med PDGA-rating och Tjing-rating, påhittade spelare](docs/rating-spelare.png)
 
 **Laglista med lagnamn, spelare och lagets snitt**
 
-![Laglista med rating för varje spelare, påhittade lag](docs/laglista.png)
+![Laglista med rating för varje spelare, påhittade lag](docs/rating-lag.png)
 
 ## Installera för hand
 
