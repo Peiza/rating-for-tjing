@@ -54,8 +54,8 @@
 /* Lagnamn och snitt på en rad */
 .xk-lagrubrik { justify-content: flex-start; gap: 10px; height: 21px; font-size: 14px !important; line-height: 21px !important; }
 /* Statistiken. Inget eget lager, så att den fasta rubrikraden täcker ratingen. */
-.xk-grupp.xk-ist { z-index: auto; pointer-events: none; gap: 8px; font-size: 12px !important; line-height: 15px !important; color: #5f6275; }
-.xk-ist .xk-del { display: inline-flex !important; align-items: center; justify-content: flex-end; }
+.xk-grupp.xk-ist { z-index: auto; flex-wrap: wrap; align-content: flex-start; row-gap: 0; pointer-events: none; gap: 8px; font-size: 12px !important; line-height: 15px !important; color: #5f6275; }
+.xk-ist .xk-del { height: 15px; display: inline-flex !important; align-items: center; justify-content: flex-end; }
 .xk-ist .xk-tal { min-width: 0; }
 .xk-ist .xk-r { width: 10px; height: 10px; }
 .xk-ist .xk-romb { width: 12px; height: 12px; }

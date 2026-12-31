@@ -1136,12 +1136,19 @@
 
   // Liten text under varje namn, och raden växer om det behövs
   function statsUnder(rader) {
-    const alla = rader.flatMap(({ rad, linjer }) => linjer.filter(l => l.el).map(l => ({ ...l, rad })));
-    alla.forEach(({ namn }) => satt(namn, 'padding-bottom', parseFloat(getComputedStyle(namn).paddingBottom) + 15 + 'px'));
-    alla.forEach(({ rad, namn, el }) => {
+    const alla = rader.flatMap(({ rad, linjer, cell }) => linjer.filter(l => l.el).map(l => ({ ...l, rad, cell })));
+    // Ryms inte värdena före nästa kolumn delas de upp på två rader
+    alla.forEach(l => {
+      const b = textRuta(l.namn), nasta = egna(l.rad).slice(l.cell + 1).map(textRuta).filter(q => q && q.left > b.left).map(q => q.left);
+      const plats = Math.min(l.rad.getBoundingClientRect().right, ...nasta) - 6 - b.left;
+      Object.assign(l.el.style, { height: 'auto', maxWidth: Math.floor(plats) + 'px' });
+      l.hojd = Math.max(1, Math.round(l.el.getBoundingClientRect().height / 15)) * 15;
+    });
+    alla.forEach(({ namn, hojd }) => satt(namn, 'padding-bottom', parseFloat(getComputedStyle(namn).paddingBottom) + hojd + 'px'));
+    alla.forEach(({ rad, namn, el, hojd }) => {
       const ruta = rad.getBoundingClientRect(), b = textRuta(namn);
       el.style.left = Math.round(b.left - ruta.left) + 'px';
-      el.style.height = '15px';
+      el.style.height = hojd + 'px';
       el.style.top = Math.round(b.bottom - ruta.top - 1) + 'px';
     });
   }
@@ -1292,6 +1299,19 @@
     return ryms;
   }
 
+  // Värden som inte ryms på bredden flyttas till en egen rad under
+  const delade = new WeakMap();   // rutan -> innehållet innan det delades upp
+  function delaLinjer(el, hoger) {
+    for (let linje = el.firstElementChild; linje; linje = linje.nextElementSibling) {
+      let ny = null;
+      while (linje.children.length > 1 && !linje.querySelector('.xk-spelare') && linje.lastElementChild.getBoundingClientRect().right > hoger) {
+        ny = ny || skapa('div', linje.className);
+        ny.prepend(linje.lastElementChild);
+      }
+      if (ny) linje.after(ny);
+    }
+  }
+
   function ritaUnder(r, kolumner, visaNamn, bredvid) {
     let el = r.rad.querySelector(':scope > .xk-under:not(.xk-bredvid)');
     const personer = r.data?.personer || [];
@@ -1333,23 +1353,29 @@
     if (ensam) nytt.prepend(nytt.querySelector('.xk-snittlinje') || skapa('div', 'xk-linje'));
 
     if (nytt.children.length === 0) { el?.remove(); return; }
-    if (!el || el.innerHTML !== nytt.innerHTML) {
+    const kalla = nytt.innerHTML;
+    if (!el || delade.get(el) !== kalla || el.dataset.bredd !== String(r.rad.clientWidth)) {
       el?.remove();
       el = nytt;
+      delade.set(el, kalla);
+      el.dataset.bredd = r.rad.clientWidth;
       r.rad.insertBefore(el, egna(r.rad).pop());
     }
     if (getComputedStyle(r.rad).position === 'static') r.rad.style.position = 'relative';
     const ruta = r.rad.getBoundingClientRect(), stil = getComputedStyle(r.rad), namn = textRuta(r.linjer ? r.linjer[r.linjer.length - 1] : r.p);
     el.classList.toggle('xk-ensam', ensam);
     if (ensam) satt(egna(r.rad).find(c => c.contains(r.p)) || r.p, 'opacity', '0');
-    const extra = el.children.length * UNDERRAD - (ensam ? Math.round(namn.bottom - namn.top) : 0);
+    kopieraText(r.p, el);
+    el.style.left = Math.round(namn.left - ruta.left) + 'px';
+    delaLinjer(el, ruta.right);
+    // Ett långt namn kan sticka ner under raden, och då får raden växa lite till
+    const over = ensam ? 0 : Math.max(0, Math.round(namn.bottom - ruta.bottom + 6));
+    const extra = el.children.length * UNDERRAD + over - (ensam ? Math.round(namn.bottom - namn.top) : 0);
     satt(r.rad, 'box-sizing', 'border-box');
     satt(r.rad, 'padding-bottom', parseFloat(stil.paddingBottom) + extra + 'px');
     satt(r.rad, 'min-height', ruta.height + extra + 'px');
-    kopieraText(r.p, el);
-    el.style.left = Math.round(namn.left - ruta.left) + 'px';
     el.style.color = ensam ? getComputedStyle(textElement(r.p)).color : '';
-    el.style.top = Math.round(ensam ? namn.top - ruta.top : Math.min(ruta.height - 6, namn.bottom - ruta.top + 5)) + 'px';
+    el.style.top = Math.round(ensam ? namn.top - ruta.top : Math.min(ruta.height - 6 + over, namn.bottom - ruta.top + 5)) + 'px';
   }
 
   // ---------- Sortering ----------
