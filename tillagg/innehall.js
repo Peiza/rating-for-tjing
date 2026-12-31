@@ -926,7 +926,7 @@
   }
 
   function menyhojd() {
-    let kant = 0, lager = 1;
+    let kant = 0, lager = 1, tat = true;   // tat: rubrikraden ligger dikt an mot det ovanför
     const efter = el => [...klistrade].some(h => h.parentElement?.contains(el) && el !== h.parentElement && h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
     for (let varv = 0; varv < 3; varv++) {
       const innan = kant;
@@ -942,21 +942,22 @@
         }
         if (!rad || !synlig) continue;
         const tackande = malad(rad);
-        kant = Math.max(kant, Math.round(tackande ? rad.getBoundingClientRect().bottom : innehallNere(rad)));
+        // Under en målad meny går rubrikraden in en punkt, annars blir det en glipa när webbläsaren är zoomad
+        const nere = tackande ? Math.max(0, Math.floor(rad.getBoundingClientRect().bottom) - 1) : Math.round(innehallNere(rad));
+        if (nere > kant) { kant = nere; tat = tackande; }
         if (!tackande) lager = Math.max(lager, hogst + 1);
       }
       if (kant === innan) break;
     }
-    return { kant, lager };
+    return { kant, lager, tat };
   }
 
   // Läget står i en variabel på html, som vi inte bevakar, så att skrollning inte ritar om listan
-  let topp = '', foljer = 0, foljTill = 0;
+  let topp = '', dikt = null, foljer = 0, foljTill = 0;
 
-  // Rubrikraden har rundade hörn, och där skulle resten av menyraden synas
+  // Rubrikraden har rundade hörn, och där skulle listan bakom synas när den sitter fast
   function rakaHorn() {
-    const tack = /^0 (?!1$)/.test(topp);
-    const byt = [...klistrade].filter(h => (tack && Math.abs(h.getBoundingClientRect().top) < 1) !== !!h.style.getPropertyValue('--xk-horn'));
+    const byt = [...klistrade].filter(h => (dikt !== null && Math.abs(h.getBoundingClientRect().top - dikt) < 1) !== !!h.style.getPropertyValue('--xk-horn'));
     if (!byt.length) return;
     if (observator.takeRecords().length) planera();
     byt.forEach(h => (h.style.getPropertyValue('--xk-horn') ? h.style.removeProperty('--xk-horn') : h.style.setProperty('--xk-horn', '0px')));
@@ -964,7 +965,8 @@
   }
 
   function mattTopp() {
-    const { kant, lager } = menyhojd();
+    const { kant, lager, tat } = menyhojd();
+    dikt = tat ? kant : null;
     if (`${kant} ${lager}` === topp) return false;
     topp = `${kant} ${lager}`;
     document.documentElement.style.setProperty('--xk-topp', kant + 'px');
