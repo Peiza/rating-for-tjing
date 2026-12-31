@@ -921,7 +921,8 @@
       if (text || /^(svg|img|select|input|button)$/i.test(el.tagName) || malad(el) || (parseFloat(s.borderBottomWidth) && syns(s.borderBottomColor))) nere = Math.max(nere, el.getBoundingClientRect().bottom);
     });
     nere = Math.min(nere, rad.getBoundingClientRect().bottom);
-    return nere <= 2 ? 0 : nere + Math.min(8, nere);
+    // En smal rest av knapparna kan sticka ner när raden är gömd. Den täcker vi.
+    return nere <= 12 ? 0 : Math.min(nere + 8, (nere - 12) * 2);
   }
 
   function menyhojd() {
@@ -951,6 +952,17 @@
 
   // Läget står i en variabel på html, som vi inte bevakar, så att skrollning inte ritar om listan
   let topp = '', foljer = 0, foljTill = 0;
+
+  // Rubrikraden har rundade hörn, och där skulle resten av menyraden synas
+  function rakaHorn() {
+    const tack = /^0 (?!1$)/.test(topp);
+    const byt = [...klistrade].filter(h => (tack && Math.abs(h.getBoundingClientRect().top) < 1) !== !!h.style.getPropertyValue('--xk-horn'));
+    if (!byt.length) return;
+    if (observator.takeRecords().length) planera();
+    byt.forEach(h => (h.style.getPropertyValue('--xk-horn') ? h.style.removeProperty('--xk-horn') : h.style.setProperty('--xk-horn', '0px')));
+    observator.takeRecords();   // vår egen ändring
+  }
+
   function mattTopp() {
     const { kant, lager } = menyhojd();
     if (`${kant} ${lager}` === topp) return false;
@@ -967,6 +979,7 @@
     if (foljer) return;
     const steg = () => {
       if (mattTopp()) foljTill = Math.max(foljTill, performance.now() + 200);
+      rakaHorn();
       foljer = performance.now() < foljTill && klistrade.size ? requestAnimationFrame(steg) : 0;
     };
     foljer = requestAnimationFrame(steg);
@@ -1019,9 +1032,11 @@
       satt(huvud, 'position', 'sticky');
       satt(huvud, 'top', 'var(--xk-topp, 0px)');
       satt(huvud, 'z-index', 'var(--xk-lager, 1)');
+      ['border-top-left-radius', 'border-top-right-radius'].forEach(horn => satt(huvud, horn, `var(--xk-horn, ${getComputedStyle(huvud).getPropertyValue(horn)})`));
       klistrade.add(huvud);
     });
     mattTopp();
+    rakaHorn();
     foljMenyn();
   }
 
