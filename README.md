@@ -47,8 +47,9 @@ I Firefox försvinner ett tillägg som installerats så här när webbläsaren s
 Kräver appen [Userscripts](https://github.com/quoid/userscripts), som är gratis, och iOS 16.4 eller senare.
 
 1. Installera Userscripts från App Store, öppna appen och välj en mapp för skripten.
-2. Slå på Userscripts bland Safaris tillägg i Inställningar och tillåt det på tjing.se.
+2. Slå på Userscripts bland Safaris tillägg i Inställningar.
 3. Öppna [skriptet](https://raw.githubusercontent.com/Peiza/rating-for-tjing/main/userscript/rating-plus-for-tjing.user.js) i Safari, öppna Userscripts från sidmenyn och installera.
+4. Öppna en tävling på tjing.se, öppna Userscripts från sidmenyn och tillåt det på tjing.se.
 
 Inställningarna öppnas med R-knappen nere till höger på en tävlingssida.
 

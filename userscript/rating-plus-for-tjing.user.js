@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.27.0
+// @version      1.27.1
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -656,6 +656,7 @@ function valjSprak(sprak) {
     const ankring = rot.style.getPropertyValue('overflow-anchor');
     rot.style.setProperty('overflow-anchor', 'none');
     tabeller = null;
+    klistrade.clear();
     try {
       ritaOm();
       if (tabeller) {
@@ -1093,13 +1094,49 @@ function valjSprak(sprak) {
   }
 
   // Rubrikraden sitter kvar högst upp när man skrollar, tills nästa tabell tar över.
-  // Tjings egen meny ligger överst på sidan, så raden fastnar under den.
+  // Överst ligger ibland Tjings meny, och på smala skärmar en rad med menyer som glider fram
+  // när man skrollar uppåt och göms när man skrollar neråt. Raden fastnar under det som syns.
+  const klistrade = new Set();
+
   function menyhojd() {
-    for (let el = document.elementFromPoint(innerWidth / 2, 3); el && el !== document.body; el = el.parentElement) {
-      const b = el.getBoundingClientRect();
-      if (/fixed|sticky/.test(getComputedStyle(el).position) && b.top <= 0 && b.height < 160 && b.width > innerWidth * 0.6) return Math.max(0, Math.round(b.bottom));
+    let kant = 0;
+    for (let varv = 0; varv < 3; varv++) {
+      const innan = kant;
+      document.elementsFromPoint(innerWidth / 2, kant + 3).forEach(traff => {
+        let hittad = 0, synlig = true;
+        for (let el = traff; el && el !== document.body; el = el.parentElement) {
+          if (klistrade.has(el)) return;
+          const s = getComputedStyle(el), b = el.getBoundingClientRect();
+          if (+s.opacity < 0.1 || s.visibility === 'hidden') synlig = false;
+          if (/fixed|sticky/.test(s.position) && b.top <= innan + 1 && b.height < 160 && b.width > innerWidth * 0.6) hittad = Math.max(hittad, b.bottom);
+        }
+        if (synlig) kant = Math.max(kant, Math.round(hittad));
+      });
+      if (kant === innan) break;
     }
-    return 0;
+    return kant;
+  }
+
+  // Läget står i en variabel på html, som vi inte bevakar, så att skrollning inte ritar om listan
+  let topp = -1, foljer = 0, foljTill = 0;
+  function mattTopp() {
+    const ny = menyhojd();
+    if (ny === topp) return false;
+    topp = ny;
+    document.documentElement.style.setProperty('--xk-topp', ny + 'px');
+    return true;
+  }
+
+  // Menyn glider, så vi följer den en stund efter varje skrollning
+  function foljMenyn() {
+    if (!klistrade.size) return;
+    foljTill = performance.now() + 500;
+    if (foljer) return;
+    const steg = () => {
+      if (mattTopp()) foljTill = Math.max(foljTill, performance.now() + 200);
+      foljer = performance.now() < foljTill && klistrade.size ? requestAnimationFrame(steg) : 0;
+    };
+    foljer = requestAnimationFrame(steg);
   }
 
   const farg = el => !/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(el).backgroundColor);
@@ -1130,7 +1167,6 @@ function valjSprak(sprak) {
   }
 
   function fastRubriker(huvuden) {
-    const topp = menyhojd() + 'px';
     const dold = /^hidden$/, synlig = /^(visible|clip)$/;
     huvuden.forEach(huvud => {
       if (!huvud || !farg(huvud)) return;   // utan egen färg skulle raderna synas igenom
@@ -1148,9 +1184,12 @@ function valjSprak(sprak) {
       }
       klippta.forEach(el => satt(el, 'overflow', 'clip'));
       satt(huvud, 'position', 'sticky');
-      satt(huvud, 'top', topp);
+      satt(huvud, 'top', 'var(--xk-topp, 0px)');
       satt(huvud, 'z-index', '1');
+      klistrade.add(huvud);
     });
+    mattTopp();
+    foljMenyn();
   }
 
   // Raderna har position: relative för våra värden, och ritas då ovanpå Tjings menyer för rond
@@ -2068,7 +2107,8 @@ function valjSprak(sprak) {
     childList: true, subtree: true, characterData: true,
     attributes: true, attributeFilter: ['class', 'style', 'hidden']
   });
-  addEventListener('resize', planera);
+  addEventListener('resize', () => { planera(); foljMenyn(); });
+  addEventListener('scroll', foljMenyn, { passive: true });
   // Animerar Tjing listan mäter vi om när det är klart
   document.addEventListener('transitionend', e => { if (tabellYta?.contains(e.target)) planera(); }, true);
   document.fonts?.ready.then(planera);
