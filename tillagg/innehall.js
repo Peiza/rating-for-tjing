@@ -13,6 +13,8 @@
   const STATS = /^\/event\/([0-9a-f-]{36})\/stats(?:\/|$)/i;
   // Hål för hål, i statistiken. Där finns inga spelare, bara rubrikraden att fästa.
   const HAL = /^\/event\/[0-9a-f-]{36}\/hole-by-hole(?:\/|$)/i;
+  // Alla tävlingens sidor, även Home, Groups och Messages
+  const TAVLING = /^\/event\/[0-9a-f-]{36}(?:\/|$)/i;
   const MAX_ALDER = 5 * 60 * 1000;   // hämta om efter fem minuter
   const OMFORSOK  = 30 * 1000;       // vänta minst så här länge efter fel/okänd rad
 
@@ -416,16 +418,17 @@
     el.style.setProperty(stil, varde);
   }
 
-  function aterstall() {
-    const andrade = [...document.querySelectorAll('[data-xk]')].map(el => [el, original.get(el) || {}]);
+  // Allt vi har ändrat, eller bara vissa element
+  function aterstall(bara = null) {
+    const andrade = [...(bara || document.querySelectorAll('[data-xk]'))].map(el => [el, original.get(el) || {}]);
     const tillbaka = (el, stil, varde) => (varde ? el.style.setProperty(stil, varde) : el.style.removeProperty(stil));
     andrade.forEach(([el, minne]) => {
       Object.keys(minne).filter(s => s !== 'transition').forEach(s => tillbaka(el, s, minne[s]));
       original.delete(el);
       delete el.dataset.xk;
     });
-    document.querySelectorAll('[data-xk-nr]').forEach(el => delete el.dataset.xkNr);
-    document.querySelectorAll('[data-xk-titel]').forEach(el => { el.removeAttribute('title'); delete el.dataset.xkTitel; });
+    if (!bara) document.querySelectorAll('[data-xk-nr]').forEach(el => delete el.dataset.xkNr);
+    if (!bara) document.querySelectorAll('[data-xk-titel]').forEach(el => { el.removeAttribute('title'); delete el.dataset.xkTitel; });
     // Låt återställningen slå igenom innan Tjings övergångar slås på igen, annars
     // mäter vi mitt i en animation och tror att synlig text är dold
     if (andrade.length) document.body.offsetWidth;
@@ -472,11 +475,22 @@
       ritaOm();
       if (tabeller) {
         if (val.fastRubrik) fastRubriker(tabeller.huvuden);
-        lyftMenyer(tabeller.rader);
-        if (flikar) {
-          flikar.block.offsetWidth;   // först på plats, sedan övergången, annars blinkar de när listan ritas om
-          flikar.block.style.setProperty('transition', 'transform .2s');
+        lyftMenyer(tabeller.rader[0]?.rad.parentElement);
+      } else {
+        // Sidor utan lista: menyerna och flikarna beter sig likadant där
+        aterstall(ramen);
+        if (val.fastRubrik && TAVLING.test(location.pathname)) {
+          slappRaden();
+          if (flikar) {
+            lyftMenyer(flikar.block, 20);   // över kartor och annat på sidan
+            mattTopp();
+            foljMenyn();
+          }
         }
+      }
+      if (flikar) {
+        flikar.block.offsetWidth;   // först på plats, sedan övergången, annars blinkar de när sidan ritas om
+        flikar.block.style.setProperty('transition', 'transform .2s');
       }
     } catch (e) {
       console.warn('[Rating+ for Tjing]', e);
@@ -987,7 +1001,7 @@
   // sidan, hur Tjing än har byggt det. Det kan ligga en bit ner, under platsen för menyn.
   function slappOvriga() {
     if (!flikar) return;
-    const lista = [...klistrade], traffar = new Set();
+    const lista = klistrade.size ? [...klistrade] : [flikar.block], traffar = new Set();
     for (let y = 3; y < Math.min(260, innerHeight); y += 32) document.elementsFromPoint(innerWidth / 2, y).forEach(el => traffar.add(el));
     traffar.forEach(traff => {
       if (traff.closest('[role="dialog"]') || flikar.block.contains(traff)) return;
@@ -1014,13 +1028,13 @@
 
   // Menyn glider, så vi följer den en stund efter varje skrollning
   function foljMenyn() {
-    if (!klistrade.size) return;
+    if (!klistrade.size && !flikar) return;
     foljTill = performance.now() + 500;
     if (foljer) return;
     const steg = () => {
       if (mattTopp()) foljTill = Math.max(foljTill, performance.now() + 200);
       rakaHorn();
-      foljer = performance.now() < foljTill && klistrade.size ? requestAnimationFrame(steg) : 0;
+      foljer = performance.now() < foljTill && (klistrade.size || flikar) ? requestAnimationFrame(steg) : 0;
     };
     foljer = requestAnimationFrame(steg);
   }
@@ -1057,8 +1071,10 @@
   // plats. Flikarna (Home, Results, Players ...) glider i stället fram när man skrollar uppåt.
   // Smala skärmar har valmenyerna där, och dem sköter Tjing.
   let flikar = null;
+  const ramen = new Set();   // det vi har ändrat ovanför listan
 
   function slapp(el, lage) {
+    ramen.add(el);
     satt(el, 'position', lage);
     if (lage === 'relative') satt(el, 'top', 'auto');
     ['position', 'top'].forEach(stil => el.style.setProperty(stil, el.style.getPropertyValue(stil), 'important'));
@@ -1066,26 +1082,34 @@
 
   function slappRaden() {
     flikar = null;
-    if (innerWidth < 768 || !klistrade.size) return;
+    ramen.clear();
+    if (innerWidth < 768) return;
     const lank = 'a[href*="/event/"]', huvud = [...klistrade][0];
     let block = null;
-    for (let el = huvud.parentElement, i = 0; !block && el && el !== document.body && i < 8; el = el.parentElement, i++) {
+    for (let el = huvud?.parentElement, i = 0; !block && el && el !== document.body && i < 8; el = el.parentElement, i++) {
       for (let s = el.previousElementSibling; s && !block; s = s.previousElementSibling) if (s.matches(lank) || s.querySelector(lank)) block = s;
     }
+    // Utan lista: menyn med tävlingens länkar, eller lådan runt den, som har sidans innehåll efter sig
+    if (!huvud) {
+      block = [...document.querySelectorAll('nav')].find(nav => nav.querySelector(`a[href*="${location.pathname.split('/').slice(0, 3).join('/')}/"]`)) || null;
+      while (block && !block.nextElementSibling?.getClientRects().length) block = block.parentElement === document.body ? null : block.parentElement;
+    }
+    if (!block) return;
     // Tjings meny ligger fast redan från början. Raden med Shortcuts släpps när den lägger sig överst.
     document.querySelectorAll('nav').forEach(nav => {
-      for (let el = nav; el && el !== document.body && !el.contains(huvud) && !el.contains(block); el = el.parentElement) {
+      for (let el = nav; el && el !== document.body && !(huvud && el.contains(huvud)) && !el.contains(block); el = el.parentElement) {
         const lage = getComputedStyle(el).position;
         if (/fixed|sticky/.test(lage) && el.getBoundingClientRect().height < 160) slapp(el, lage === 'fixed' ? 'absolute' : 'relative');
       }
     });
-    if (!block || !block.nextElementSibling) return;
+    if (!block.nextElementSibling) return;
     // Flikarna kan ligga i samma låda som tävlingens namn, och ha tomt utrymme under sig.
     // Lådan fastnar så högt upp att bara flikarna syns, och det tomma blir marginal i stället.
     const rad = block.matches('nav') ? block : block.querySelector('nav') || block;
     const b = block.getBoundingClientRect(), r = rad.getBoundingClientRect(), slut = nederst(rad), hojd = Math.round(slut - r.top);
     if (hojd < 20 || hojd > 120) return;
     const luft = Math.max(0, b.bottom - slut);
+    ramen.add(block).add(rad);
     flikar = { block, hojd, avstand: block.nextElementSibling.getBoundingClientRect().top - slut };
     if (luft > 1) {
       satt(block, 'margin-bottom', parseFloat(getComputedStyle(block).marginBottom) + luft + 'px');
@@ -1151,10 +1175,11 @@
   // Raderna har position: relative för våra värden, och ritas då ovanpå Tjings menyer för rond
   // och klass när de fälls ner. Därför lyfts det som ligger före första tabellen, till och med flikarna och Shortcuts.
   // Det som står längre upp på sidan läggs överst, så att en meny täcker allt under sig.
-  function lyftMenyer(rader) {
+  function lyftMenyer(start, fran = 1) {
     const flik = 'a[href*="/event/"]';
-    let lager = 1, klar = false;   // rubrikraderna ligger på 1
-    for (let el = rader[0]?.rad.parentElement, i = 0; !klar && el && el !== document.body && i < 8; el = el.parentElement, i++) {
+    let lager = fran, klar = false;   // rubrikraderna ligger på 1
+    if (fran > 1) satt(start, 'z-index', String(lager));
+    for (let el = start, i = 0; !klar && el && el !== document.body && i < 8; el = el.parentElement, i++) {
       for (let s = el.previousElementSibling; s; s = s.previousElementSibling) {
         if (klistrade.has(s)) continue;
         klar = klar || s.matches(flik) || !!s.querySelector(flik);
