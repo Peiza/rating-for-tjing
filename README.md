@@ -8,7 +8,7 @@ I lagtävlingar visar Tjing antingen lagnamnet eller spelarna, beroende på vad 
 
 Inofficiellt webbläsartillägg, utan koppling till Tjing eller PDGA. Hette tidigare Rating for Tjing.
 
-**Installera:** [Chrome](https://chromewebstore.google.com/detail/rating-for-tjing-unoffici/bemgfpoibdokncaghpepgmmhnmbdgapk) · [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/rating-for-tjing-unoffic/mhmcilopbjkooaacnkfhjnmfeiklombo)
+**Installera:** [Chrome](https://chromewebstore.google.com/detail/rating-for-tjing-unoffici/bemgfpoibdokncaghpepgmmhnmbdgapk) · [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/rating-for-tjing-unoffic/mhmcilopbjkooaacnkfhjnmfeiklombo) · [iPhone och iPad](#iphone-och-ipad)
 
 - Sortera spelar- och laglistor på rating, högst eller lägst först
 - Klicka på en PDGA-rating för att öppna spelarens sida på pdga.com
@@ -18,6 +18,21 @@ Inofficiellt webbläsartillägg, utan koppling till Tjing eller PDGA. Hette tidi
 - Rubrikraden sitter kvar högst upp när du skrollar i listorna
 - På datorn göms menyerna när du skrollar ner, och flikarna kommer fram när du skrollar upp lite
 - Fungerar i anmälningslistor, väntelistor, resultat, grupper och statistik
+
+## iPhone och iPad
+
+Kräver appen [Userscripts](https://github.com/quoid/userscripts), som är gratis, och iOS 16.4 eller senare.
+
+1. Installera Userscripts från App Store, öppna appen och välj en mapp för skripten.
+2. Slå på Userscripts bland Safaris tillägg i Inställningar.
+3. Öppna [skriptet](https://raw.githubusercontent.com/Peiza/rating-for-tjing/main/userscript/rating-plus-for-tjing.user.js) i Safari, öppna Userscripts från sidmenyn och installera.
+4. Öppna en tävling på tjing.se, öppna Userscripts från sidmenyn och tillåt det på tjing.se.
+
+Inställningarna öppnas med R-knappen nere till höger på en tävlingssida.
+
+Ny version? Öppna skriptet i steg 3 igen och installera över den gamla.
+
+## Så ser det ut
 
 **Spelarlista med PDGA-rating, Tjing-rating och skillnaden**
 
@@ -42,17 +57,6 @@ Behövs bara om du inte vill eller kan använda butikerna ovan. Ladda först ner
 2. Välj **Läs in tillfälligt tillägg** och peka på filen `tillagg/manifest.json`.
 
 I Firefox försvinner ett tillägg som installerats så här när webbläsaren stängs.
-
-### iPhone och iPad (testversion)
-
-Kräver appen [Userscripts](https://github.com/quoid/userscripts), som är gratis, och iOS 16.4 eller senare.
-
-1. Installera Userscripts från App Store, öppna appen och välj en mapp för skripten.
-2. Slå på Userscripts bland Safaris tillägg i Inställningar.
-3. Öppna [skriptet](https://raw.githubusercontent.com/Peiza/rating-for-tjing/main/userscript/rating-plus-for-tjing.user.js) i Safari, öppna Userscripts från sidmenyn och installera.
-4. Öppna en tävling på tjing.se, öppna Userscripts från sidmenyn och tillåt det på tjing.se.
-
-Inställningarna öppnas med R-knappen nere till höger på en tävlingssida.
 
 ### Uppdatera
 Tillägg som installerats för hand uppdateras inte av sig själva. Ladda ner den nya versionen, ersätt filerna i mappen och klicka på uppdateringspilen på tilläggssidan.
