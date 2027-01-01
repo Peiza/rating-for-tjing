@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.32.0
+// @version      1.32.1
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -1194,7 +1194,13 @@ function valjSprak(sprak) {
 
   // De står på en egen rad under efternamnet. På kort med en spelare tas platsen av luften ovanför och
   // under, så att kortet behåller sin höjd. Annars växer kortet.
-  const KLUBBRAD = 15;
+  const KLUBBRAD = 15, MITTEN = 7;   // MITTEN = så långt ner klass och rating flyttas för att stå mitt för de tre raderna
+  const flyttaNer = (el, px) => {
+    if (Math.abs(px) < 0.5) return;
+    if (getComputedStyle(el).position === 'static') satt(el, 'position', 'relative');
+    satt(el, 'top', (parseFloat(getComputedStyle(el).top) || 0) + px + 'px');
+  };
+  const mittI = el => { const b = el.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
   function gorPlats(s, ensam) {
     const ram = () => s.kort.getBoundingClientRect().height, fore = ram();
     satt(s.efternamn, 'padding-bottom', parseFloat(getComputedStyle(s.efternamn).paddingBottom) + KLUBBRAD + 'px');
@@ -1227,11 +1233,11 @@ function valjSprak(sprak) {
     el.style.fontFamily = getComputedStyle(textElement(s.efternamn)).fontFamily;
     return el;
   }
-  function placeraKlubb(el, s) {
+  function placeraKlubb(el, s, rating) {
     const ruta = s.kort.getBoundingClientRect(), namn = s.efternamn.getBoundingClientRect(), vanster = textRuta(s.efternamn).left;
     el.style.left = Math.round(vanster - ruta.left) + 'px';
     el.style.top = Math.round(namn.bottom - KLUBBRAD - ruta.top) + 'px';
-    el.style.width = Math.floor(s.klass.getBoundingClientRect().right - vanster) + 'px';
+    el.style.width = Math.floor((rating ? rating.getBoundingClientRect().left - 10 : s.klass.getBoundingClientRect().right) - vanster) + 'px';
   }
 
   // Rätt person, eller null om det inte går att avgöra vilken av flera namnar det är
@@ -1275,7 +1281,21 @@ function valjSprak(sprak) {
     extra.forEach(({ el }) => kvar.add(el));
     const klubbar = spelare.map((s, i) => gruppText(personer[i]));
     const plats = s => kort.get(s.kort);
-    spelare.forEach((s, i) => { if (klubbar[i]) { kortaEfternamn(s, Math.max(64, s.klass.getBoundingClientRect().width + 14)); gorPlats(s, plats(s).length === 1); } });
+    const tillNamnet = s => s.klass.getBoundingClientRect().top - s.efternamn.getBoundingClientRect().top;
+    spelare.forEach((s, i) => {
+      if (klubbar[i]) kortaEfternamn(s, Math.max(64, s.klass.getBoundingClientRect().width + 14));
+      // Tjing klipper nederkanten på g, j och y i förnamnet
+      const fornamn = egna(s.ruta)[0];
+      if (getComputedStyle(fornamn).overflowY !== 'visible') { satt(fornamn, 'padding-bottom', '4px'); satt(fornamn, 'margin-bottom', '-4px'); }
+    });
+    const avstand = spelare.map(tillNamnet);
+    spelare.forEach((s, i) => { if (klubbar[i]) { gorPlats(s, plats(s).length === 1); } });
+    // Bara namnen flyttas upp. Bilden, klassen och ratingen står mitt för dem.
+    spelare.forEach((s, i) => {
+      if (!klubbar[i]) return;
+      flyttaNer(s.ruta.previousElementSibling, mittI(s.ruta) - mittI(s.ruta.previousElementSibling));
+      if (plats(s)[0] === i) flyttaNer(s.klass, avstand[i] + MITTEN - tillNamnet(s));
+    });
     const klubbrad = spelare.map((s, i) => klubbar[i] && klubbIKort(s, klubbar[i], plats(s).indexOf(i)));
     if (visaRating) spelare.map((s, i) => {
       const nytt = skapa('xk-grupp', 'xk-grupp');
@@ -1291,10 +1311,10 @@ function valjSprak(sprak) {
     }).forEach((el, i) => {
       const s = spelare[i];
       const b = s.efternamn.getBoundingClientRect();
-      placeraUnderKlass(el, s.kort, s.klass, { top: b.top, bottom: b.bottom - (klubbar[i] ? KLUBBRAD : 0) });
+      placeraUnderKlass(el, s.kort, s.klass, klubbar[i] ? { top: b.top + MITTEN, bottom: b.bottom - KLUBBRAD + MITTEN } : b);
     });
     extra.forEach(x => x.placera());
-    klubbrad.forEach((el, i) => { if (el) placeraKlubb(el, spelare[i]); });
+    klubbrad.forEach((el, i) => { if (el) placeraKlubb(el, spelare[i], visaRating && spelare[i].kort.querySelector(`:scope > .xk-grupp[data-nr="${plats(spelare[i]).indexOf(i)}"]`)); });
     document.querySelectorAll('.xk-klubbrad').forEach(el => { if (!klubbrad.includes(el)) el.remove(); });
     lagkort.forEach(l => {
       const el = ritaGrupplag(l, 0);
