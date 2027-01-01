@@ -791,8 +791,8 @@
   // Till höger på kortet: PDGA-numret och ratingen, det som är valt av dem
   const visaTillHoger = () => val.grupper !== 'ingen' || val.gruppNummer;
   function gruppRating(p, till) {
-    if (val.gruppNummer && p.pdgaNumber) till.append(skapa('span', 'xk-nr', '#' + p.pdgaNumber));
-    if (val.grupper === 'ingen') return;
+    const nummer = val.gruppNummer && p.pdgaNumber ? [skapa('span', 'xk-nr', '#' + p.pdgaNumber)] : [];
+    if (val.grupper === 'ingen') { till.append(...nummer); return; }
     const sort = gruppFoljd.find(r => p[r + 'Rating']);
     const del = skapa('span', 'xk-del'), tal = skapa('span', 'xk-tal', sort ? null : '–');
     if (sort) {
@@ -800,6 +800,7 @@
       tal.append(varde(KOLUMNER.find(k => k.rating === sort), p));
     }
     del.append(tal);
+    del.prepend(...nummer);   // på samma textrad som ratingen
     till.append(del);
     till.title = badaTal(p);
   }
