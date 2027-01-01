@@ -43,7 +43,7 @@ const KOLUMNER = [
 
 const STANDARDVAL = {
   ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
-  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true
+  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true
 };
 // Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
 // 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.
@@ -56,6 +56,7 @@ function tolkaVal(val) {
   // en egen meny till och med 1.24.
   if (typeof val.gruppsnitt !== 'boolean') val.gruppsnitt = val.gruppsnitt !== 'ingen';
   if (!['en', 'tjing', 'ingen'].includes(val.grupper)) val.grupper = 'en';
+  if (!['en', 'tjing', 'bada', 'ingen'].includes(val.rondRating)) val.rondRating = 'en';
   if (!['bada', 'spelare', 'tjing'].includes(val.namn)) val.namn = val.spelarnamn ? 'bada' : 'tjing';
   if (!(val.listsnitt in LISTSNITT)) val.listsnitt = 'en';
   Object.values(LISTSNITT).filter(Boolean).forEach(id => { val[id] = id === LISTSNITT[val.listsnitt]; });
@@ -102,6 +103,11 @@ const ENGELSKA = {
   "Visa i listor": "Show in lists",
   "Skillnad (+/−)": "Difference (+/−)",
   "Visa i grupper (Groups)": "Show in Groups",
+  "Rondresultat": "Round results",
+  "Rating vid namnet": "Rating next to name",
+  "Klubb vid namnet": "Club next to name",
+  "PDGA och Tjing": "PDGA and Tjing",
+  "Klubb": "Club",
   "Bara i lagtävlingar": "Team events only",
   "Lagsnitt i listor": "Team average in lists",
   "Lagsnitt i grupper (Groups)": "Team average in Groups",

@@ -110,6 +110,34 @@
 .xk-chevron path, .xk-sortpil path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
 .xk-sortpil path { stroke-linecap: butt; }
 
+/* En rond: rating och klubb efter namnet, eller på en egen rad under det på smal skärm.
+   Det som inte ryms bryts till en rad som inte syns. */
+xk-rond { display: inline-flex !important; flex-wrap: wrap; align-items: center; column-gap: 8px; overflow: hidden; height: 15px; font-size: 12px !important; font-weight: 400 !important; line-height: 15px !important; letter-spacing: 0; color: #5f6275; text-align: left; white-space: nowrap; visibility: visible !important; opacity: 1 !important; }
+xk-rond.xk-vid { vertical-align: middle; margin-top: -4px; margin-bottom: -4px; }
+xk-rond.xk-nedan { vertical-align: -16px; }
+xk-rond .xk-del, .xk-laginfo .xk-del { display: inline-flex !important; align-items: center; height: 15px; flex: none; font-weight: 400; }
+xk-rond .xk-r, .xk-laginfo .xk-r { vertical-align: 0; margin: 0 3px 0 1px; }
+xk-rond .xk-romb, .xk-laginfo .xk-romb { margin: 0 2px 0 0; }
+xk-rond .xk-tal { min-width: var(--xk-tal, 0); text-align: left; color: #2f323c; }
+xk-rond .xk-klubb { flex: 1 1 56px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* En rond: den utfällda rutan */
+xk-info { text-align: left; visibility: visible !important; opacity: 1 !important; }
+.xk-spelarinfo { display: block !important; max-width: 100%; font-size: 13px; line-height: 18px; color: #2f323c; }
+.xk-uppgift { display: block !important; overflow-wrap: anywhere; }
+.xk-vad { color: #7f8297; }
+.xk-laginfo { display: block !important; margin: 0 0 4px; font-size: 12px !important; line-height: 15px !important; color: #5f6275; }
+.xk-laginfo .xk-uppgift { display: flex !important; gap: 8px; }
+.xk-laginfo .xk-klubb { display: block !important; overflow-wrap: anywhere; }
+.xk-tat.xk-spelarinfo { font-size: 12px !important; line-height: 15px !important; }
+.xk-tat.xk-spelarinfo .xk-uppgift:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xk-tat.xk-laginfo { margin: 0; line-height: 13px !important; }
+.xk-tat .xk-klubb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xk-tatast.xk-laginfo { display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 8px; height: 13px; line-height: 13px !important; overflow: hidden; }
+.xk-tatast .xk-uppgift { display: contents !important; }
+.xk-tatast .xk-del { height: 13px; }
+.xk-tatast .xk-klubb { flex: 1 1 50px; min-width: 0; }
+
 /* Tjings övergångar ska inte animera våra element */
 .xk-celler, .xk-rubriker, .xk-nav, .xk-etikett,
 .xk-namnlista, .xk-lagnamn, .xk-under, .xk-grupp, .xk-grupp *, .xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }

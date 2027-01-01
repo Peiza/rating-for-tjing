@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bygger userscriptet och tilläggets mobil.js, så att det bara finns en kod att underhålla.
+"""Bygger userscriptet av tilläggets filer, så att det bara finns en kod att underhålla.
 
 Kör: python3 userscript/bygg.py
 """
@@ -52,14 +52,6 @@ delar = {
 fyll = lambda s: re.sub(r'/\*=(\w+)=\*/', lambda m: delar[m.group(1)], s)
 delar['PANEL'] = fyll((Path(__file__).parent / 'panel.js').read_text(encoding='utf-8'))
 kod = fyll(mall)
-
-# Samma knapp och ruta till tillägget, för Edge och Firefox på mobilen
-(KALLA / 'mobil.js').write_text("""// Byggd av userscript/bygg.py av panel.js och installningar.*. Ändra där, inte här.
-(() => {
-'use strict';
-if (!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) return;
-
-""" + delar['PANEL'] + "})();\n", encoding='utf-8')
 
 (MAL / f'{NAMN}.user.js').write_text(huvud + '\n' + kod, encoding='utf-8')
 (MAL / f'{NAMN}.meta.js').write_text(huvud, encoding='utf-8')

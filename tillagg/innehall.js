@@ -4,9 +4,10 @@
 (() => {
   const API = 'https://api.tjing.se/graphql';
   const SIDA = /^\/event\/([0-9a-f-]{36})\/(players|teams)\/(confirmed|waitinglist)/i;
-  // Ställningen, för alla klasser eller en i taget. Rondvyn har hålresultaten i en egen
-  // tabell bredvid, med samma radhöjd, och lämnas därför orörd.
+  // Ställningen, för alla klasser eller en i taget
   const RESULTAT = /^\/event\/([0-9a-f-]{36})\/results(?:\/[0-9a-f-]{36})?\/?$/i;
+  // En rond. Hålresultaten ligger i en egen tabell bredvid med samma radhöjd, så raderna får inte växa.
+  const ROND = /^\/event\/([0-9a-f-]{36})\/results\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/?$/i;
   // Grupperna, en rond i taget
   const GRUPPER = /^\/event\/([0-9a-f-]{36})\/groups(?:\/|$)/i;
   // Statistiken: samma sorts lista som resultaten, men full av Tjings egna kolumner
@@ -55,9 +56,9 @@
     return json.data;
   }
 
-  async function hamtaAnmalningar({ eventId, lag, status }, klassfalt = 'name type') {
+  async function hamtaAnmalningar({ eventId, lag, status }, klassfalt = 'name type', klubbfalt = 'club mainClubName') {
     const falt   = lag ? 'eventTeamRegistrations' : 'eventRegistrations';
-    const person = 'user { firstName lastName profile { pdgaNumber pdgaRating tjingRating } }';
+    const person = 'user { firstName lastName profile { pdgaNumber pdgaRating tjingRating ' + klubbfalt + ' } }';
     const vem    = lag ? `team { name teamPlayers { status ${person} } }` : person;
     const alla   = [];
     for (let skip = 0; ; skip += 100) {
@@ -71,7 +72,7 @@
   function tillRad(a, lag) {
     const godkanda = (a.team?.teamPlayers || []).filter(t => t.status === 'ACCEPTED');
     const users = lag ? godkanda.map(t => t.user) : [a.user];
-    const person = u => ({ ...u.profile, namn: normalisera(`${u.firstName || ''} ${u.lastName || ''}`) });
+    const person = u => ({ ...u.profile, klubb: normalisera(u.profile?.mainClubName || u.profile?.club), namn: normalisera(`${u.firstName || ''} ${u.lastName || ''}`) });
     return {
       lag,
       // Även de som inte har tackat ja än kan synas i listan
@@ -101,8 +102,9 @@
     post.laddar = true;
     post.tid = Date.now();
     hamtaAnmalningar(sida)
-      // Klasskoden behövs bara för att skilja på namnar: klara oss utan den om API:et säger nej
-      .catch(e => { if (/type/.test(e.message)) return hamtaAnmalningar(sida, 'name'); throw e; })
+      // Klubben och klasskoden är inte nödvändiga: klara oss utan dem om API:et säger nej
+      .catch(e => { if (/club/i.test(e.message)) return hamtaAnmalningar(sida, 'name type', ''); throw e; })
+      .catch(e => { if (/type/.test(e.message)) return hamtaAnmalningar(sida, 'name', ''); throw e; })
       .then(rader => { post.rader = rader; post.fel = 0; })
       .catch(e => {
         // Försök igen av oss själva, först snabbt och sedan allt glesare
@@ -203,7 +205,8 @@
 
   // På resultatsidan står klassen inte i raden utan som rubrik eller val ovanför tabellen
   function klassOvanfor(kandidater, rad) {
-    let el = rad.parentElement.parentElement;
+    // I en rond står klassen först i själva tabellen
+    let el = ROND.test(location.pathname) ? rad.parentElement : rad.parentElement.parentElement;
     for (let i = 0; i < 3 && (el = el.previousElementSibling); i++) {
       const val = [...el.querySelectorAll('select')].map(x => x.selectedOptions[0]?.text || '').join(' ');
       const text = `${synligText(el)} ${val}`;
@@ -219,7 +222,7 @@
     if (kandidater.length === 1) return kandidater[0];
     const celler = egna(rad);
     let kvar = kandidater.filter(k => celler.some(c => k.klass.includes(synligText(c))));
-    if (kvar.length === 0 && [RESULTAT, STATS].some(s => s.test(location.pathname))) kvar = klassOvanfor(kandidater, rad);
+    if (kvar.length === 0 && [RESULTAT, ROND, STATS].some(s => s.test(location.pathname))) kvar = klassOvanfor(kandidater, rad);
     for (const visar of [
       (k, c) => k.personer.some(p => p.pdgaNumber && texter(c, true).includes(String(p.pdgaNumber))),
       (k, c) => harRatingen(c, k)
@@ -236,7 +239,7 @@
   function koppla(rad, traffar, perNamn) {
     const kandidater = [...new Set(traffar.flatMap(t => perNamn.get(t.namn)))];
     // Lottade par: spelarna är anmälda var för sig men delar rad i resultatet
-    if ([RESULTAT, STATS].some(s => s.test(location.pathname)) && !kandidater.some(k => k.lag)) {
+    if ([RESULTAT, ROND, STATS].some(s => s.test(location.pathname)) && !kandidater.some(k => k.lag)) {
       const synlig = traffar.find(t => textRuta(t.el)) || traffar[0];
       const cell = egna(rad).find(c => c.contains(synlig.el));
       const rader = [...cell.querySelectorAll(synlig.el.tagName)].filter(el => textRuta(el) && !el.querySelector(el.tagName));
@@ -437,6 +440,7 @@
 
   function rensa() {
     document.querySelectorAll('.xk-celler, .xk-namnlista, .xk-lagnamn, .xk-under, .xk-rubriker, .xk-nav, .xk-etikett, .xk-grupp').forEach(e => e.remove());
+    rensaRond();
     aterstall();
   }
 
@@ -519,17 +523,18 @@
     if (grupper) { ritaGrupper(grupper[1]); return; }
     document.querySelectorAll('.xk-grupp').forEach(e => e.remove());
     const resultat = location.pathname.match(RESULTAT);
-    const m = resultat || location.pathname.match(SIDA);
+    const rond = location.pathname.match(ROND);
+    const m = resultat || rond || location.pathname.match(SIDA);
     // Resultatsidans adress säger inte om det är en lagtävling, men menyn gör det
     const iMenyn = del => !!document.querySelector(`a[href*="/event/${m?.[1]}/${del}"]`);
-    if (resultat && !iMenyn('teams') && !iMenyn('players')) { rensa(); return; }
-    const lagsida = resultat ? iMenyn('teams') : m?.[2].toLowerCase() === 'teams';
+    if ((resultat || rond) && !iMenyn('teams') && !iMenyn('players')) { rensa(); return; }
+    const lagsida = resultat || rond ? iMenyn('teams') : m?.[2].toLowerCase() === 'teams';
     const valbara = lag => valdaKolumner().filter(k => !k.lagsnitt || lag);
     const valda = valbara(lagsida || !!resultat);
     const visaNamn = lagsida && val.namn !== 'tjing';
     if (!m) { rensa(); return; }
 
-    const sida = { eventId: m[1], lag: lagsida, status: resultat || m[3] === 'confirmed' ? 'ACCEPTED' : 'PENDING' };
+    const sida = { eventId: m[1], lag: lagsida, status: resultat || rond || m[3] === 'confirmed' ? 'ACCEPTED' : 'PENDING' };
     const post = farsk(sida);
     const alder = Date.now() - post.tid;
     if (!post.rader) return;
@@ -553,6 +558,7 @@
       const traffar = alla.filter(t => !svavar(t.el));
       if (traffar.length) rader.push({ rad, p: traffar[0].el, ...koppla(rad, traffar, perNamn) });
     });
+    if (rond) { ritaRond(rader); return; }
     // Syns bara lagnamnet går det inte att se vems rating det är. Då visas lagets snitt men
     // inte spelarnas. Gäller det alla rader tas kolumnerna bort helt.
     if (!visaNamn) rader.forEach(r => { if (r.data?.lag && !r.linjer) r.data.utanNamn = true; });
@@ -1234,6 +1240,196 @@
       if (namn) perNamn.set(namn, [...(perNamn.get(namn) || []), r]);
     }));
     return perNamn;
+  }
+
+  // ---------- En rond ----------
+
+  const rensaRond = () => document.querySelectorAll('xk-rond, xk-info').forEach(e => e.remove());
+
+  // Rating som i menyn "Rating vid namnet". Ett lag får sitt snitt.
+  function rondRating(personer, valet) {
+    const foljder = valet === 'bada' ? [['pdga'], ['tjing']] : [ordning(valet)];
+    return foljder.map(foljd => {
+      const snitt = blandatSnitt(personer, foljd);
+      const del = skapa('span', 'xk-del');
+      if (snitt.medel == null && foljd.length === 1) del.append(ikon(...R_IKON[foljd[0]]));
+      return snittDelar(snitt, del);
+    });
+  }
+
+  // Rating och klubb vid namnet, och allt om spelaren när raden är utfälld. Inget av det är
+  // positionerat, så att Tjings fasta rubrikrad täcker det precis som namnen.
+  function ritaRond(rader) {
+    rensaRond();
+    aterstall();
+    if (rader.length === 0) return;
+    const tabell = rader[0].rad.parentElement.parentElement;
+    tabellYta = tabell;
+    const t = tabell.getBoundingClientRect();
+    // Hålen visas till höger i breda fönster och när telefonen ligger ner
+    const bred = [...tabell.parentElement.children].some(e => {
+      const b = e.getBoundingClientRect();
+      return e !== tabell && b.width > 0 && b.height > 40 && b.left >= t.right - 2 && b.top < t.bottom;
+    });
+    const hojder = new Map(rader.map(r => [r.rad, r.rad.getBoundingClientRect().height]));
+    vidNamnen(rader, bred);
+    rader.forEach(r => { if (r.data) utfallt(r, bred, hojder.get(r.rad)); });
+  }
+
+  function vidNamnen(rader, bred) {
+    if (val.rondRating === 'ingen' && !val.rondKlubb) return;
+    const delar = rader.filter(r => r.data).flatMap(r => {
+      const cell = egna(r.rad).find(c => c.contains(r.p));
+      const efter = egna(r.rad).slice(egna(r.rad).indexOf(cell) + 1).map(textRuta).find(Boolean);
+      return (r.linjer || [r.p]).map((p, i) => ({ p, cell, efter, rad: r.rad, par: !!r.linjer, personer: r.linjer ? [r.data.personer[i]] : r.data.personer }));
+    }).filter(d => d.efter && textRuta(d.p) && d.personer.length && !d.personer.some(x => x.okand));
+    if (!delar.length) return;
+    const forstaRaden = p => {
+      const r = document.createRange();
+      r.setStart(p, 0);
+      r.setEndBefore(p.querySelector('xk-rond'));
+      return r.getBoundingClientRect();
+    };
+    const mitt = b => (b.top + b.bottom) / 2;
+    const slut = Math.min(...delar.map(d => d.efter.left)) - 12;
+    const plats = talbredd(delar[0].p, delar.flatMap(d => d.personer));
+    delar.forEach(d => {
+      const namn = textRuta(d.p), pil = d.cell.querySelector('svg');
+      d.vanster = namn.left;
+      d.hoger = Math.max(namn.right, ...[...d.cell.querySelectorAll('svg')].map(s => s.getBoundingClientRect()).filter(b => b.left < slut).map(b => b.right)) + 12;
+      // Ett avklippt namn: på smal skärm får det i stället två rader, så att resten ryms under
+      d.klippt = d.p.scrollWidth > d.p.clientWidth + 1 && getComputedStyle(d.p).overflowX !== 'visible';
+      d.pil = pil && !d.p.contains(pil) ? pil : null;
+      // Lottade par: pilen står mellan namnen, så raderna får sluta före den
+      d.slut = d.par && !bred && d.pil ? Math.min(slut, d.pil.getBoundingClientRect().left - 8) : slut;
+      if (d.par) d.pil = null;
+      d.snett = d.pil ? mitt(d.pil.getBoundingClientRect()) - mitt(namn) : 0;
+    });
+    delar.forEach(d => {
+      if (d.klippt && bred) return;
+      const el = d.el = skapa('xk-rond', bred ? 'xk-vid' : 'xk-nedan');
+      el.style.setProperty('--xk-tal', plats);
+      if (val.rondRating !== 'ingen') el.append(...rondRating(d.personer, val.rondRating));
+      if (!d.personer.some(x => x.pdgaRating || x.tjingRating)) el.replaceChildren();
+      const klubbar = [...new Set(d.personer.map(x => x.klubb).filter(Boolean))].join(' / ');
+      if (val.rondKlubb && klubbar) el.append(skapa('span', 'xk-klubb', klubbar));
+      if (!el.children.length) { d.el = null; return; }
+      el.title = d.personer.map(x => `${d.personer.length > 1 ? x.namn + ': ' : ''}PDGA ${x.pdgaRating || '–'}, Tjing ${x.tjingRating || '–'}${x.klubb ? ', ' + x.klubb : ''}`).join('\n');
+      if (d.klippt) satt(d.p, 'white-space', 'normal');
+      else satt(d.p, 'overflow', 'visible');
+      // Pilen står kvar i höjd med namnet
+      if (!bred && d.pil) satt(d.pil, 'margin-bottom', '15px');
+      d.p.append(el);
+    });
+    const ritade = delar.filter(d => d.el);
+    if (!ritade.length) return;
+    ritade.forEach(d => { d.siffror = [...d.el.querySelectorAll('.xk-del')].reduce((a, e) => a + e.getBoundingClientRect().width + 8, 0); });
+    const siffror = Math.max(...ritade.map(d => d.siffror));
+    const behov = siffror + (val.rondKlubb ? 56 : 0);
+    // Rak kolumn efter det längsta namnet som lämnar plats. Ännu längre namn får sitt direkt efter sig.
+    const langst = plats => Math.max(0, ...ritade.filter(d => slut - d.hoger >= plats).map(d => d.hoger));
+    const kolumn = langst(behov) || langst(siffror);
+    ritade.forEach(d => {
+      const x = bred ? Math.max(kolumn, d.hoger) : d.vanster, bredd = Math.floor(d.slut - x);
+      if (bredd < 40) { d.el.remove(); d.el = null; return; }
+      d.x = x;
+      d.el.style.width = bredd + 'px';
+      d.el.style.marginRight = -bredd + 'px';
+    });
+    const kvar = ritade.filter(d => d.el);
+    // Har raden en fast höjd får den växa. Det går bara när hålen inte står bredvid.
+    if (!bred) kvar.forEach(d => {
+      for (let e = d.p; e !== d.rad.parentElement; e = e.parentElement) {
+        if (d.p.getBoundingClientRect().bottom > e.getBoundingClientRect().bottom + 1) { satt(e, 'height', 'auto'); satt(e, 'max-height', 'none'); }
+      }
+    });
+    if (!bred) kvar.filter(d => d.pil).map(d => [d, mitt(d.pil.getBoundingClientRect()) - mitt(forstaRaden(d.p)) - d.snett])
+      .forEach(([d, av]) => satt(d.pil, 'margin-bottom', 15 + 2 * av + 'px'));
+    const fel = kvar.map(d => d.x - d.el.getBoundingClientRect().left);
+    kvar.forEach((d, i) => {
+      d.el.style.marginLeft = fel[i] + 'px';
+      d.el.style.marginRight = -parseFloat(d.el.style.width) - fel[i] + 'px';
+    });
+  }
+
+  // Den utfällda rutan. Tjing visar klubb, PDGA-nummer och rating bara på smal skärm, och för lag inte alls.
+  function utfallt({ rad, p, data, linjer }, bred, fore) {
+    const cell = egna(rad).find(c => c.contains(p));
+    const rutor = egna(rad).filter(c => c !== cell && !(cell.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_PRECEDING));
+    const nytt = [], agare = new Map();
+    const uppgift = (etikett, ...delar) => {
+      const el = skapa('span', 'xk-uppgift');
+      if (etikett) el.append(skapa('span', 'xk-vad', oversatt(etikett) + ': '));
+      el.append(...delar);
+      return el;
+    };
+    const pdga = KOLUMNER.find(k => k.id === 'pdgaRating');
+    const ruta = rutor.map(c => c.querySelector('a[href*="/user/"]')).find(Boolean);
+    const ensam = data.personer.length === 1 && !data.lag ? data.personer[0] : null;
+    if (ruta && ensam && textRuta(ruta)) {
+      const lankar = ruta.parentElement, lada = lankar.parentElement;
+      const info = skapa('xk-info', 'xk-spelarinfo');
+      const egen = [...lada.children].find(e => e !== lankar && /PDGA/.test(synligText(e)));
+      if (egen) {
+        // Smal skärm: bara det som Tjing saknar
+        if (!ensam.tjingRating) return;
+        info.append(uppgift('Tjing-rating', String(ensam.tjingRating)));
+        kopieraText(egen, info);
+        egen.after(info);
+        return;
+      }
+      info.append(uppgift('Klubb', ensam.klubb || '–'));
+      const rating = uppgift('PDGA', String(ensam.pdgaNumber || '–'), ' • ');
+      rating.append(skapa('span', 'xk-vad', 'Rating: '), varde(pdga, ensam));
+      info.append(rating, uppgift('Tjing-rating', String(ensam.tjingRating || '–')));
+      info.querySelector('.xk-uppgift').title = ensam.klubb || '';
+      if (/flex/.test(getComputedStyle(lada).display)) {
+        satt(lada, 'flex-direction', 'column');
+        satt(lada, 'align-items', 'flex-start');
+        satt(lada, 'justify-content', 'center');
+      }
+      lada.insertBefore(info, lankar);
+      nytt.push(info);
+      // Länkarna på en rad, om de ryms med lite mindre text
+      const kant = lada.getBoundingClientRect().right - 8, lankdelar = [...lankar.querySelectorAll('*')];
+      const ryms = () => lankdelar.every(e => (textRuta(e)?.right || 0) <= kant);
+      lankdelar.forEach(e => satt(e, 'white-space', 'nowrap'));
+      if (!ryms()) lankdelar.forEach(e => satt(e, 'font-size', '12px'));
+      if (!ryms()) aterstall(lankdelar.filter(e => 'xk' in e.dataset));
+      if (bred) ['padding-top', 'padding-bottom'].forEach(s => satt(lada, s, '8px'));
+    } else {
+      // Lag: under varje spelares namn
+      const kvar = [...data.alla];
+      rutor.flatMap(c => [...c.querySelectorAll('p')]).forEach(el => {
+        const i = kvar.findIndex(x => x.namn && x.namn === normalisera(el.textContent));
+        if (i < 0 || !textRuta(el)) return;
+        const person = kvar.splice(i, 1)[0];
+        const info = skapa('xk-info', 'xk-laginfo');
+        const tal = uppgift('', ...rondRating([person], 'bada'));
+        info.append(tal);
+        if (person.klubb) info.append(skapa('span', 'xk-klubb', person.klubb));
+        info.title = person.klubb || '';
+        el.append(info);
+        agare.set(info, el);
+        nytt.push(info);
+      });
+    }
+    if (!bred || !nytt.length) return;
+    // Raden får inte bli högre än hålen bredvid
+    const vaxer = () => rad.getBoundingClientRect().height > fore + 1;
+    if (vaxer()) nytt.forEach(e => e.classList.add('xk-tat'));
+    if (!vaxer()) return;
+    // Många spelare: mindre namn, med rating och klubb på en enda rad under
+    const ovriga = rutor.flatMap(c => [...c.querySelectorAll('p')]).filter(e => !e.querySelector('xk-info')).map(textRuta).filter(Boolean);
+    agare.forEach((namn, e) => {
+      e.classList.add('xk-tatast');
+      const n = textRuta(namn), kant = Math.min(...ovriga.filter(o => o.left > n.left + 40).map(o => o.left));
+      if (Number.isFinite(kant)) e.style.width = Math.floor(kant - n.left - 12) + 'px';
+      satt(namn, 'font-size', '13px');
+      satt(namn, 'line-height', '15px');
+      satt(namn, 'white-space', 'nowrap');
+      satt(namn, 'overflow', 'visible');
+    });
   }
 
   // ---------- Statistiken ----------
@@ -2162,8 +2358,8 @@
   setInterval(() => {
     if (document.hidden) return;
     if (location.pathname !== vaktad) { vaktad = location.pathname; forsok = 0; }
-    if (forsok >= 20 || ![SIDA, RESULTAT, GRUPPER].some(s => s.test(vaktad))) return;
-    if (document.querySelector('.xk-celler, .xk-under, .xk-nav, .xk-namnlista, .xk-lagnamn, .xk-grupp')) return;
+    if (forsok >= 20 || ![SIDA, RESULTAT, ROND, GRUPPER].some(s => s.test(vaktad))) return;
+    if (document.querySelector('.xk-celler, .xk-under, .xk-nav, .xk-namnlista, .xk-lagnamn, .xk-grupp, xk-rond, xk-info')) return;
     forsok++;
     planera();
   }, 1500);

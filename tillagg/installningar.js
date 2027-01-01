@@ -2,7 +2,7 @@ const form = document.getElementById('val');
 const sprakval = document.getElementById('sprak');
 const texter = [...document.querySelectorAll('[data-text]')].map(el => [el, el.textContent]);
 
-// Först det som gäller allt, sedan två avsnitt med samma upplägg: först listorna, sedan Groups.
+// Först det som gäller allt, sedan ett avsnitt i taget: först listorna, sedan Groups.
 // En rad är kryssrutor (kolumnernas id) eller en meny (namnet på valet).
 const AVSNITT = [
   [null, [
@@ -13,6 +13,10 @@ const AVSNITT = [
     ['Visa i listor', ['pdgaRating', 'tjingRating']],
     ['Skillnad (+/−)', ['skillnad', 'skillnadOmvand']],
     ['Visa i grupper (Groups)', 'grupper']
+  ]],
+  ['Rondresultat', [
+    ['Rating vid namnet', 'rondRating'],
+    ['Klubb vid namnet', ['rondKlubb']]
   ]],
   ['Bara i lagtävlingar', [
     ['Namn', 'namn'],
@@ -25,6 +29,7 @@ const DOLD = [['ingen', 'Visa inte']];
 const MENYER = {
   namn: [['bada', 'Lagnamn och spelare'], ['spelare', 'Bara spelare'], ['tjing', 'Som på Tjing']],
   grupper: [...FORST, ...DOLD],
+  rondRating: [...FORST, ['bada', 'PDGA och Tjing'], ...DOLD],
   listsnitt: [...FORST, ['baraPdga', 'Bara PDGA'], ['baraTjing', 'Bara Tjing'], ...DOLD]
 };
 

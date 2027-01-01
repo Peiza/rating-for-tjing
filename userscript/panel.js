@@ -1,5 +1,5 @@
-// Inställningarna i sidan: en knapp och en ruta nerifrån. Används av userscriptet och av
-// tillägget på mobilen, där webbläsarna gömmer tilläggets egen ruta.
+// Inställningarna i sidan: en knapp och en ruta nerifrån. Används bara av userscriptet.
+// Tillägget har webbläsarens egen ruta, även på mobilen.
 
 // En knapp nere till höger på tävlingssidorna. Allt ligger i en egen skuggrot, så att
 // Tjings stilar inte påverkar rutan och rutan inte påverkar Tjing.
