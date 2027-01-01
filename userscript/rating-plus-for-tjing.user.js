@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.33.1
+// @version      1.33.2
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -890,20 +890,20 @@ function valjSprak(sprak) {
   // PDGA-numret, om det är valt och Tjing inte redan visar det på raden
   const egetNummer = (rad, personer) => (val.listNummer && !egna(rad).some(c => personer.some(p => p.pdgaNumber && synligText(c) === String(p.pdgaNumber))) ? pdgaNummer(personer) : '');
 
-  // PDGA-numret och klubben med liten text under namnet, där det inte finns plats för en egen kolumn. Namnet flyttas
+  // Klubben med liten text under namnet, där det inte finns plats för en egen kolumn. Namnet flyttas
   // upp så att raden behåller sin höjd. Går inte det får raden växa. Gäller spelare, inte lag.
+  // PDGA-numret skrivs inte här: Players har en egen kolumn för det, även på mobilen.
   function klubbrader(rader) {
     const kvar = new Set();
     rader.forEach(r => {
       const person = !r.data?.lag && r.data?.personer[0], namn = person && r.p && textRuta(r.p);
       if (!namn) return;
       const klubb = val.klubb && person.klubb && !egna(r.rad).some(c => synligText(c) === person.klubb) ? person.klubb : '';
-      const text = [egetNummer(r.rad, [person]), klubb].filter(Boolean).join('\u2002');
-      if (!text) return;
+      if (!klubb) return;
       let el = r.rad.querySelector(':scope > .xk-klubbrad');
-      if (!el || el.textContent !== text) {
+      if (!el || el.textContent !== klubb) {
         el?.remove();
-        el = skapa('xk-klubbrad', 'xk-klubbrad', text);
+        el = skapa('xk-klubbrad', 'xk-klubbrad', klubb);
         el.title = klubb;
         r.rad.insertBefore(el, egna(r.rad).pop());
       }
