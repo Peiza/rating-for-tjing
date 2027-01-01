@@ -9,11 +9,14 @@ const AVSNITT = [
     ['Fast rubrikrad i listor', ['fastRubrik']],
     ['Göm menyer vid skrollning (dator)', ['doljMenyer']]
   ]],
-  ['Listor och grupper', [
+  ['Listor (Players, Teams, Stats, Standings)', [
     ['Rating i listor', 'listRating'],
     ['Visa även', ['klubb', 'listNummer']],
-    ['Skillnad (+/−)', ['skillnad', 'skillnadOmvand']],
-    ['Rating i grupper (Groups)', 'grupper']
+    ['Skillnad (+/−)', ['skillnad', 'skillnadOmvand']]
+  ]],
+  ['Grupper (Groups)', [
+    ['Spelarnas rating', 'grupper'],
+    ['Visa även', ['gruppKlubb', 'gruppNummer']]
   ]],
   ['Rondresultat (en rond under Results)', [
     ['Rating vid namnet', 'rondRating'],
@@ -22,11 +25,11 @@ const AVSNITT = [
   ['Bara i lagtävlingar', [
     ['Namn', 'namn'],
     ['Lagsnitt i listor', 'listsnitt'],
-    ['Lagsnitt i grupper (Groups)', ['gruppsnitt']]
+    ['Lagsnitt i grupper', ['gruppsnitt']]
   ]]
 ];
 // Kryssrutor som inte är kolumner men delar rad
-const EGNA = { rondKlubb: 'Klubb', rondNummer: 'PDGA-nummer', listNummer: 'PDGA-nummer' };
+const EGNA = { gruppKlubb: 'Klubb', gruppNummer: 'PDGA-nummer', rondKlubb: 'Klubb', rondNummer: 'PDGA-nummer', listNummer: 'PDGA-nummer' };
 const FORST = [['en', 'PDGA, annars Tjing'], ['tjing', 'Tjing, annars PDGA']];
 const DOLD = [['ingen', 'Visa inte']];
 const ALLA = [...FORST, ['bada', 'PDGA och Tjing'], ['baraPdga', 'Bara PDGA'], ['baraTjing', 'Bara Tjing'], ...DOLD];

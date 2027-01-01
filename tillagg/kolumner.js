@@ -57,7 +57,7 @@ const KOLUMNER = [
 
 const STANDARDVAL = {
   ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
-  sprak: 'auto', namn: '', spelarnamn: true, listRating: '', listNummer: false, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: true
+  sprak: 'auto', namn: '', spelarnamn: true, listRating: '', listNummer: false, listsnitt: '', grupper: 'en', gruppsnitt: true, gruppKlubb: true, gruppNummer: false, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: true
 };
 // Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
 // 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.
@@ -119,13 +119,13 @@ const ENGELSKA = {
   "Inställningar": "Settings",
   "Språk": "Language",
   "Automatiskt": "Automatic",
-  "Listor är Players, Teams, Stats och Standings.": "Lists are Players, Teams, Stats and Standings.",
   "Fast rubrikrad i listor": "Sticky header in lists",
   "Göm menyer vid skrollning (dator)": "Hide menus on scroll (desktop)",
-  "Listor och grupper": "Lists and groups",
+  "Listor (Players, Teams, Stats, Standings)": "Lists (Players, Teams, Stats, Standings)",
+  "Grupper (Groups)": "Groups",
+  "Spelarnas rating": "Player ratings",
   "Rating i listor": "Rating in lists",
   "Skillnad (+/−)": "Difference (+/−)",
-  "Rating i grupper (Groups)": "Rating in Groups",
   "Rondresultat (en rond under Results)": "Round results (one round under Results)",
   "Rating vid namnet": "Rating next to name",
   "Visa även": "Also show",
@@ -134,7 +134,7 @@ const ENGELSKA = {
   "Klubb": "Club",
   "Bara i lagtävlingar": "Team events only",
   "Lagsnitt i listor": "Team average in lists",
-  "Lagsnitt i grupper (Groups)": "Team average in Groups",
+  "Lagsnitt i grupper": "Team average in Groups",
   "PDGA, annars Tjing": "PDGA, else Tjing",
   "Tjing, annars PDGA": "Tjing, else PDGA",
   "Bara PDGA": "PDGA only",

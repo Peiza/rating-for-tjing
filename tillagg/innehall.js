@@ -919,6 +919,10 @@
       if (val.grupper !== 'ingen') gruppRating(p, tal);
       rad.append(spelare, tal);
       nytt.append(rad);
+      if (gruppText(p)) {
+        nytt.append(skapa('div', 'xk-lagklubb', gruppText(p)));
+        nytt.lastElementChild.title = gruppText(p);
+      }
     });
     if (!ensam && medSnitt() && lag.personer.length > 1) {
       // Alltid längst ner här, som en summering. Lagnamnet är Tjings eget och kan vara hur långt som helst.
@@ -933,7 +937,7 @@
     const under = rubrikslut() - fore.top + 5;
     satt(kort, 'box-sizing', 'border-box');
     satt(kort, 'height', 'auto');
-    satt(kort, 'min-height', Math.ceil(under + (nytt.children.length - (ensam ? 1 : 0)) * GRUPPRAD + (nytt.querySelector('.xk-snittrad') ? 5 : 0) + Math.max(8, parseFloat(stil.paddingBottom))) + 'px');
+    satt(kort, 'min-height', Math.ceil(under + (nytt.querySelectorAll('.xk-lagrad').length - (ensam ? 1 : 0)) * GRUPPRAD + nytt.querySelectorAll('.xk-lagklubb').length * KLUBBRAD + (nytt.querySelector('.xk-snittrad') ? 5 : 0) + Math.max(8, parseFloat(stil.paddingBottom))) + 'px');
     vaxRam(kort);
     const ruta = kort.getBoundingClientRect(), text = textRuta(namn);
     el.style.left = Math.round(text.left - ruta.left) + 'px';
@@ -948,6 +952,64 @@
     return el;
   }
   const GRUPPRAD = 21;
+
+  // Ett efternamn som inte får plats kortas till en rad
+  function kortaEfternamn(s, upptaget) {
+    const plats = s.klass.getBoundingClientRect().right - upptaget - s.efternamn.getBoundingClientRect().left;
+    const text = synligText(s.efternamn), stil = getComputedStyle(s.efternamn);
+    duk.font = `${stil.fontStyle} ${stil.fontWeight} ${stil.fontSize} ${stil.fontFamily}`;
+    if (duk.measureText(text).width <= plats) return;
+    satt(s.efternamn, 'max-width', Math.max(40, Math.floor(plats)) + 'px');
+    satt(s.efternamn, 'overflow', 'hidden');
+    satt(s.efternamn, 'text-overflow', 'ellipsis');
+    satt(s.efternamn, 'white-space', 'nowrap');
+    if (!s.efternamn.title) { s.efternamn.title = text; s.efternamn.dataset.xkTitel = ''; }
+  }
+
+  // PDGA-nummer och klubb i grupperna. Egna val, oberoende av dem för listor och rondresultat.
+  const gruppText = p => [val.gruppNummer && p.pdgaNumber && '#' + p.pdgaNumber, val.gruppKlubb && p.klubb].filter(Boolean).join('\u2002');
+
+  // De står på en egen rad under efternamnet. På kort med en spelare tas platsen av luften ovanför och
+  // under, så att kortet behåller sin höjd. Annars växer kortet.
+  const KLUBBRAD = 15;
+  function gorPlats(s, ensam) {
+    const ram = () => s.kort.getBoundingClientRect().height, fore = ram();
+    satt(s.efternamn, 'padding-bottom', parseFloat(getComputedStyle(s.efternamn).paddingBottom) + KLUBBRAD + 'px');
+    // Luften kan ligga i kortet eller i ramen utanför det
+    let vaxt = ram() - fore;
+    for (let e = s.ruta, ute = 0; ensam && e && ute < 3 && vaxt > 0; e = e.parentElement) {
+      if (e.contains(s.kort) && (ute++, e !== s.kort && egna(e).length > 1)) break;
+      const stil = getComputedStyle(e), mindre = Math.min(vaxt / 2, Math.min(parseFloat(stil.paddingTop), parseFloat(stil.paddingBottom)) - 5);
+      if (!(mindre > 0)) continue;
+      ['padding-top', 'padding-bottom'].forEach(sida => satt(e, sida, parseFloat(getComputedStyle(e).getPropertyValue(sida)) - mindre + 'px'));
+      vaxt -= 2 * mindre;
+    }
+    if (s.ruta.getBoundingClientRect().bottom > s.kort.getBoundingClientRect().bottom - 3) {
+      satt(s.kort, 'box-sizing', 'border-box');
+      satt(s.kort, 'min-height', fore + 'px');
+      satt(s.kort, 'height', 'auto');
+    }
+    vaxRam(s.kort);
+  }
+  function klubbIKort(s, klubb, nummer) {
+    let el = s.kort.querySelector(`:scope > .xk-klubbrad[data-nr="${nummer}"]`);
+    if (!el || el.textContent !== klubb) {
+      el?.remove();
+      el = skapa('xk-klubbrad', 'xk-klubbrad', klubb);
+      el.title = klubb;
+      el.dataset.nr = nummer;
+      s.kort.append(el);
+    }
+    if (getComputedStyle(s.kort).position === 'static') satt(s.kort, 'position', 'relative');
+    el.style.fontFamily = getComputedStyle(textElement(s.efternamn)).fontFamily;
+    return el;
+  }
+  function placeraKlubb(el, s) {
+    const ruta = s.kort.getBoundingClientRect(), namn = s.efternamn.getBoundingClientRect(), vanster = textRuta(s.efternamn).left;
+    el.style.left = Math.round(vanster - ruta.left) + 'px';
+    el.style.top = Math.round(namn.bottom - KLUBBRAD - ruta.top) + 'px';
+    el.style.width = Math.floor(s.klass.getBoundingClientRect().right - vanster) + 'px';
+  }
 
   // Rätt person, eller null om det inte går att avgöra vilken av flera namnar det är
   function gruppPerson(s, alla, rader) {
@@ -969,7 +1031,7 @@
     const lag = !!document.querySelector(`a[href*="/event/${eventId}/teams"]`);
     // Tre val som är oberoende av varandra: spelarnas rating, lagets snitt och namnen
     const visaRating = val.grupper !== 'ingen';
-    if (!visaRating && !medSnitt() && !(lag && val.namn !== 'tjing')) { rensa(); return; }
+    if (!visaRating && !medSnitt() && !val.gruppKlubb && !val.gruppNummer && !(lag && val.namn !== 'tjing')) { rensa(); return; }
     if (!lag && !document.querySelector(`a[href*="/event/${eventId}/players"]`)) { rensa(); return; }
     const post = farsk({ eventId, lag, status: 'ACCEPTED' });
     if (!post.rader) return;
@@ -988,6 +1050,10 @@
     gruppFoljd = flera && medSnitt() ? snittFoljd() : ordning(val.grupper);
     const extra = [...kort].map(([k, nr]) => lagradOver(k, nr.map(i => spelare[i]), nr.map(i => personer[i]), post.rader)).filter(Boolean);
     extra.forEach(({ el }) => kvar.add(el));
+    const klubbar = spelare.map((s, i) => gruppText(personer[i]));
+    const plats = s => kort.get(s.kort);
+    spelare.forEach((s, i) => { if (klubbar[i]) { kortaEfternamn(s, Math.max(64, s.klass.getBoundingClientRect().width + 14)); gorPlats(s, plats(s).length === 1); } });
+    const klubbrad = spelare.map((s, i) => klubbar[i] && klubbIKort(s, klubbar[i], plats(s).indexOf(i)));
     if (visaRating) spelare.map((s, i) => {
       const nytt = skapa('xk-grupp', 'xk-grupp');
       gruppRating(personer[i], nytt);
@@ -997,22 +1063,16 @@
       el.style.setProperty('--xk-tal', bredd);
       kopieraText(s.efternamn, el);
       // Ett efternamn som inte får plats kortas till en rad
-      const plats = s.klass.getBoundingClientRect().right - el.offsetWidth - 8 - s.efternamn.getBoundingClientRect().left;
-      const text = synligText(s.efternamn), stil = getComputedStyle(s.efternamn);
-      duk.font = `${stil.fontStyle} ${stil.fontWeight} ${stil.fontSize} ${stil.fontFamily}`;
-      if (duk.measureText(text).width > plats) {
-        satt(s.efternamn, 'max-width', Math.max(40, Math.floor(plats)) + 'px');
-        satt(s.efternamn, 'overflow', 'hidden');
-        satt(s.efternamn, 'text-overflow', 'ellipsis');
-        satt(s.efternamn, 'white-space', 'nowrap');
-        if (!s.efternamn.title) { s.efternamn.title = text; s.efternamn.dataset.xkTitel = ''; }
-      }
+      kortaEfternamn(s, el.offsetWidth + 8);
       return el;
     }).forEach((el, i) => {
       const s = spelare[i];
-      placeraUnderKlass(el, s.kort, s.klass, s.efternamn.getBoundingClientRect());
+      const b = s.efternamn.getBoundingClientRect();
+      placeraUnderKlass(el, s.kort, s.klass, { top: b.top, bottom: b.bottom - (klubbar[i] ? KLUBBRAD : 0) });
     });
     extra.forEach(x => x.placera());
+    klubbrad.forEach((el, i) => { if (el) placeraKlubb(el, spelare[i]); });
+    document.querySelectorAll('.xk-klubbrad').forEach(el => { if (!klubbrad.includes(el)) el.remove(); });
     lagkort.forEach(l => {
       const el = ritaGrupplag(l, 0);
       if (!el) return;

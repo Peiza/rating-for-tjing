@@ -43,6 +43,7 @@
 /* Lagets spelare under lagnamnet i ett gruppkort */
 .xk-laget { display: block !important; text-align: left; font-size: 14px !important; line-height: 21px !important; }
 .xk-lagrad { display: flex !important; justify-content: space-between; gap: 8px; height: 21px; line-height: 21px; }
+.xk-lagklubb { display: block !important; height: 15px; margin-top: -3px; margin-bottom: 3px; font-size: 12px !important; line-height: 15px !important; color: #7f8297; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xk-topprad { justify-content: flex-start; align-items: flex-start; gap: 10px; }
 .xk-topprad .xk-tal { min-width: 0 !important; }
 .xk-topprad .xk-stjarna { width: auto; }
