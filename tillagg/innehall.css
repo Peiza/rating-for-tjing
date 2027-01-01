@@ -137,6 +137,15 @@ xk-info { text-align: left; visibility: visible !important; opacity: 1 !importan
 .xk-laginfo { display: block !important; margin: 0 0 4px; font-size: 12px !important; line-height: 15px !important; color: #5f6275; }
 .xk-laginfo .xk-uppgift { display: flex !important; gap: 8px; }
 .xk-laginfo .xk-klubb { display: block !important; overflow-wrap: anywhere; }
+/* Lagets spelare under statistiken på smal skärm, två i bredd */
+.xk-lagruta { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; box-sizing: border-box; margin-top: 4px; padding: 16px; border-radius: 8px; background: #f4f4f4; font-size: 13px; line-height: 20px; color: #5f6275; }
+xk-info.xk-lagruta .xk-medlemsnamn { font-size: 14px !important; line-height: 20px !important; color: #2f323c; overflow-wrap: anywhere; }
+.xk-medlem { min-width: 0; }
+.xk-medlem .xk-uppgift { display: flex !important; flex-wrap: wrap; column-gap: 8px; }
+.xk-medlem .xk-del { display: inline-flex !important; align-items: center; }
+.xk-medlem .xk-r { margin: 0 3px 0 1px; }
+.xk-medlem .xk-romb { margin: 0 2px 0 0; }
+.xk-medlem .xk-klubb { display: block !important; overflow-wrap: anywhere; }
 .xk-tat.xk-spelarinfo { font-size: 12px !important; line-height: 15px !important; }
 .xk-tat.xk-spelarinfo .xk-uppgift:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xk-tat.xk-laginfo { margin: 0; line-height: 13px !important; }

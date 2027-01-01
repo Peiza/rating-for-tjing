@@ -508,6 +508,7 @@
       else rot.style.removeProperty('overflow-anchor');
       observator.takeRecords();   // våra egna ändringar ska inte väcka oss igen
       ritar = false;
+      setTimeout(kollaRond, 60);   // bytte Tjing innehåll mitt under ritningen syns det här
     }
   }
 
@@ -1259,21 +1260,81 @@
 
   // Rating och klubb vid namnet, och allt om spelaren när raden är utfälld. Inget av det är
   // positionerat, så att Tjings fasta rubrikrad täcker det precis som namnen.
-  function ritaRond(rader) {
-    rensaRond();
-    aterstall();
-    if (rader.length === 0) return;
-    const tabell = rader[0].rad.parentElement.parentElement;
-    tabellYta = tabell;
+  // Hålen visas till höger i breda fönster och när telefonen ligger ner. Då fyller spelarna bara en del av bredden.
+  function medHal(tabell) {
     const t = tabell.getBoundingClientRect();
-    // Hålen visas till höger i breda fönster och när telefonen ligger ner
-    const bred = [...tabell.parentElement.children].some(e => {
+    return t.width < innerWidth * 0.7 || [...tabell.parentElement.children].some(e => {
       const b = e.getBoundingClientRect();
       return e !== tabell && b.width > 0 && b.height > 40 && b.left >= t.right - 2 && b.top < t.bottom;
     });
+  }
+
+  // När telefonen vrids byter Tjing innehåll i flera steg. Stämmer det som ritades inte längre ritas det om.
+  // avtryck = det som ritningen byggde på: läget, bredden och de utfällda rutorna.
+  let ritadRond = null;
+  const rondAvtryck = tabell => [medHal(tabell), Math.round(tabell.getBoundingClientRect().width), tabell.querySelectorAll('p').length].join();
+  function kollaRond() {
+    if (!ritadRond || !ROND.test(location.pathname)) return;
+    const { tabell, avtryck, infon } = ritadRond;
+    if (!tabell.isConnected || rondAvtryck(tabell) !== avtryck || infon.some(e => !e.isConnected)) planera();
+  }
+
+  function ritaRond(rader) {
+    rensaRond();
+    aterstall();
+    ritadRond = null;
+    if (rader.length === 0) return;
+    const tabell = rader[0].rad.parentElement.parentElement;
+    tabellYta = tabell;
+    const bred = medHal(tabell);
     const hojder = new Map(rader.map(r => [r.rad, r.rad.getBoundingClientRect().height]));
     vidNamnen(rader, bred);
     rader.forEach(r => { if (r.data) utfallt(r, bred, hojder.get(r.rad)); });
+    ritadRond = { tabell, avtryck: rondAvtryck(tabell), infon: [...tabell.querySelectorAll('xk-rond, xk-info')] };
+  }
+
+  // Lag på smal skärm: spelarna i en egen ruta under statistiken, två i bredd. Likt Tjings ruta för en
+  // ensam spelare. Ger falskt om sidan inte ser ut som väntat, och då skrivs allt under namnen i stället.
+  function lagruta(rutor, alla, uppgifter) {
+    const kvar = [...alla], hittade = [];
+    rutor.flatMap(c => [...c.querySelectorAll('p')]).forEach(el => {
+      const i = kvar.findIndex(x => x.namn && x.namn === normalisera(el.textContent));
+      if (i >= 0 && textRuta(el)) hittade.push({ el, person: kvar.splice(i, 1)[0] });
+    });
+    const ruta = rutor.find(c => hittade.length && c.contains(hittade[0].el));
+    if (!ruta || !hittade.every(h => ruta.contains(h.el))) return false;
+    let lada = hittade[0].el;
+    while (lada !== ruta && !(hittade.every(h => lada.contains(h.el)) && [...lada.parentElement.children].some(e => e !== lada && textRuta(e)))) lada = lada.parentElement;
+    if (lada === ruta || texter(lada).length !== hittade.length) return false;
+    const statistik = [...lada.parentElement.children].filter(e => e !== lada && textRuta(e)).pop();
+    if (!(lada.compareDocumentPosition(statistik) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+    // Samma färg och form som rutan med statistiken
+    const gra = [statistik, ...statistik.querySelectorAll('*')].find(e => farg(e) && e.getBoundingClientRect().width > statistik.getBoundingClientRect().width * 0.8);
+    const stil = getComputedStyle(gra || statistik);
+    const info = skapa('xk-info', 'xk-lagruta');
+    if (gra) {
+      info.style.backgroundColor = stil.backgroundColor;
+      info.style.borderRadius = stil.borderRadius;
+      info.style.paddingLeft = info.style.paddingRight = Math.max(16, parseFloat(stil.paddingLeft) || 0) + 'px';
+    }
+    if (hittade.length === 1) info.style.gridTemplateColumns = '1fr';
+    hittade.forEach(({ el, person }) => {
+      const spelare = skapa('div', 'xk-medlem');
+      spelare.append(skapa('div', 'xk-medlemsnamn', normalisera(el.textContent)), ...uppgifter(person));
+      info.append(spelare);
+    });
+    info.style.fontFamily = getComputedStyle(hittade[0].el).fontFamily;
+    statistik.after(info);
+    viktigt(lada, 'display', 'none');
+    const b = (gra || statistik).getBoundingClientRect(), i = info.getBoundingClientRect();
+    if (Math.abs(b.left - i.left) > 1 || Math.abs(b.width - i.width) > 1) {
+      info.style.width = b.width + 'px';
+      info.style.marginLeft = b.left - i.left + 'px';
+    }
+    // Luften under statistiken hamnar under vår ruta i stället
+    const luft = info.getBoundingClientRect().top - b.bottom;
+    if (luft > 6 || luft < 2) info.style.marginTop = (parseFloat(getComputedStyle(info).marginTop) || 0) + 4 - luft + 'px';
+    return true;
   }
 
   // Tjing klipper av det som sticker ut utanför namnet, i namnet självt eller i en låda runt det
@@ -1474,7 +1535,7 @@
     const valet = val.rondRating === 'ingen' ? 'en' : val.rondRating;
     const medTjing = x => valet !== 'en' || !x.pdgaRating;
     const pdga = KOLUMNER.find(k => k.id === 'pdgaRating');
-    const ruta = rutor.map(c => c.querySelector('a[href*="/user/"]')).find(Boolean);
+    const ruta = rutor.map(c => c.querySelector('a[href*="/user/"]') || [...c.querySelectorAll('a')].find(a => /profile/i.test(a.textContent))).find(Boolean);
     const ensam = data.personer.length === 1 && !data.lag ? data.personer[0] : null;
     if (ruta && ensam && textRuta(ruta)) {
       const lankar = ruta.parentElement, lada = lankar.parentElement;
@@ -1511,16 +1572,19 @@
     } else {
       // Lag: under varje spelares namn
       const kvar = [...data.alla];
+      const uppgifter = person => {
+        const tal = uppgift('', ...rondRating([person], valet));
+        if (person.pdgaNumber) tal.append(skapa('span', 'xk-nr', '#' + person.pdgaNumber));
+        return [tal, ...(person.klubb ? [skapa('span', 'xk-klubb', person.klubb)] : [])];
+      };
+      if (!bred && lagruta(rutor, data.alla, uppgifter)) return;
       if (bred) rataUt(rad, p, rutor, data.alla);
       rutor.flatMap(c => [...c.querySelectorAll('p')]).forEach(el => {
         const i = kvar.findIndex(x => x.namn && x.namn === normalisera(el.textContent));
         if (i < 0 || !textRuta(el)) return;
         const person = kvar.splice(i, 1)[0];
         const info = skapa('xk-info', 'xk-laginfo');
-        const tal = uppgift('', ...rondRating([person], valet));
-        if (person.pdgaNumber) tal.append(skapa('span', 'xk-nr', '#' + person.pdgaNumber));
-        info.append(tal);
-        if (person.klubb) info.append(skapa('span', 'xk-klubb', person.klubb));
+        info.append(...uppgifter(person));
         info.title = person.klubb || '';
         el.append(info);
         agare.set(info, el);
@@ -2462,7 +2526,15 @@
     childList: true, subtree: true, characterData: true,
     attributes: true, attributeFilter: ['class', 'style', 'hidden']
   });
-  addEventListener('resize', () => { planera(); foljMenyn(); });
+  // När telefonen vrids kan Safari låta Tjing byta innehåll inne i vår ritning. Därför ritas det om en gång till.
+  let efterVridning = null;
+  addEventListener('resize', () => {
+    planera();
+    foljMenyn();
+    clearTimeout(efterVridning);
+    efterVridning = setTimeout(planera, 400);
+  });
+  setInterval(() => { if (!document.hidden) kollaRond(); }, 700);
   addEventListener('scroll', () => { visaFlikar(); foljMenyn(); }, { passive: true });
   // Animerar Tjing listan mäter vi om när det är klart
   document.addEventListener('transitionend', e => { if (tabellYta?.contains(e.target)) planera(); }, true);
