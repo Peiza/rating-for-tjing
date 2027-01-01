@@ -112,7 +112,9 @@
 
 /* En rond: rating och klubb efter namnet, eller på en egen rad under det på smal skärm.
    Det som inte ryms bryts till en rad som inte syns. */
-xk-rond { display: inline-flex !important; flex-wrap: wrap; align-items: center; column-gap: 8px; overflow: hidden; height: 15px; font-size: 12px !important; font-weight: 400 !important; line-height: 15px !important; letter-spacing: 0; color: #5f6275; text-align: left; white-space: nowrap; visibility: visible !important; opacity: 1 !important; }
+xk-rond { display: inline-flex !important; flex-wrap: wrap; align-items: center; column-gap: 12px; overflow: hidden; height: 15px; font-size: 12px !important; font-weight: 400 !important; line-height: 15px !important; letter-spacing: 0; color: #5f6275; text-align: left; white-space: nowrap; visibility: visible !important; opacity: 1 !important; }
+xk-rond *, xk-info * { font-size: inherit !important; font-weight: 400 !important; line-height: inherit !important; }
+xk-rond .xk-stjarna, xk-info .xk-stjarna { font-size: 1.4em !important; font-weight: 700 !important; line-height: 0 !important; }
 xk-rond.xk-vid { vertical-align: middle; margin-top: -4px; margin-bottom: -4px; }
 xk-rond.xk-nedan { vertical-align: -16px; }
 xk-rond .xk-del, .xk-laginfo .xk-del { display: inline-flex !important; align-items: center; height: 15px; flex: none; font-weight: 400; }
