@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.28.4
+// @version      1.28.5
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -1748,6 +1748,28 @@ function valjSprak(sprak) {
     return rutor.some(c => [...c.querySelectorAll('p')].some(e => data.alla.some(x => x.namn && x.namn === normalisera(e.textContent)) && textRuta(e)));
   }
 
+  // Den grå rutan får växa fram till statistikens etiketter. Marginalen tar tillbaka bredden, så att
+  // statistiken står kvar. Rör den sig ändå, eller växer rutan inte, blir allt som förut.
+  function breddaRutan(gra, rad, rutor) {
+    const etiketter = () => rutor.flatMap(c => [...c.querySelectorAll('p')]).filter(e => !gra.contains(e)).map(textRuta).filter(Boolean);
+    const fore = gra.getBoundingClientRect();
+    const hoger = etiketter().filter(o => o.top > fore.top - 2 && o.left > fore.right - 2).map(o => o.left);
+    const extra = Math.floor(Math.min(...hoger) - 14 - fore.right);
+    if (!Number.isFinite(extra) || extra < 8) return;
+    const plats = () => etiketter().map(o => Math.round(o.left)).join();
+    const innan = plats(), stil = getComputedStyle(gra);
+    const marginal = (parseFloat(stil.marginRight) || 0) - extra;
+    klippare(gra.parentElement, rad).forEach(e => viktigt(e, 'overflow', 'visible'));
+    satt(gra, 'box-sizing', 'border-box');
+    const runt = getComputedStyle(gra.parentElement);
+    if (/flex/.test(runt.display) && !/column/.test(runt.flexDirection)) satt(gra, 'flex', '0 0 auto');
+    satt(gra, 'max-width', 'none');
+    satt(gra, 'margin-right', marginal + 'px');
+    satt(gra, 'width', fore.width + extra + 'px');
+    const efter = gra.getBoundingClientRect();
+    if (plats() !== innan || Math.abs(efter.left - fore.left) > 1 || Math.abs(efter.width - fore.width - extra) > 1 || efter.height > fore.height + 1 || efter.bottom < Math.max(...etiketter().map(o => o.bottom)) - 2) aterstall([gra]);
+  }
+
   // Den utfällda rutan. Tjing visar klubb, PDGA-nummer och rating bara på smal skärm, och för lag inte alls.
   function utfallt({ rad, p, data, linjer }, bred, fore) {
     const rutor = efterNamnet(rad, p);
@@ -1794,6 +1816,7 @@ function valjSprak(sprak) {
       gra = lankar;
       while (gra !== rad && !farg(gra)) gra = gra.parentElement;
       if (gra === rad) gra = lada;
+      else if (bred) breddaRutan(gra, rad, rutor);
       const inre = gra.getBoundingClientRect().right - Math.max(8, parseFloat(getComputedStyle(gra).paddingRight) || 0);
       info.style.maxWidth = Math.max(80, Math.floor(inre - info.getBoundingClientRect().left)) + 'px';
       // Länkarna på en rad, om de ryms med lite mindre text
