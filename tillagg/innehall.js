@@ -1287,12 +1287,20 @@
   };
   const viktigt = (el, stil, varde) => { satt(el, stil, varde); el.style.setProperty(stil, varde, 'important'); };
 
-  function vidNamnen(rader, bred) {
-    if (val.rondRating === 'ingen' && !val.rondKlubb) return;
+  const pdgaNummer = personer => personer.map(x => x.pdgaNumber && '#' + x.pdgaNumber).filter(Boolean).join(' / ');
+  const textbredd = (text, el, storlek) => {
+    duk.font = `400 ${storlek}px ${getComputedStyle(textElement(el)).fontFamily}`;
+    return duk.measureText(text).width;
+  };
+
+  // Efter namnet, eller på en rad under det. I breda fönster väljs raden under, med mindre text, när
+  // allt som är valt inte ryms efter namnen.
+  function vidNamnen(rader, bred, under = !bred, prova = true) {
+    if (val.rondRating === 'ingen' && !val.rondKlubb && !val.rondNummer) return;
     const delar = rader.filter(r => r.data).flatMap(r => {
       const cell = egna(r.rad).find(c => c.contains(r.p));
-      const efter = egna(r.rad).slice(egna(r.rad).indexOf(cell) + 1).map(textRuta).find(Boolean);
-      return (r.linjer || [r.p]).map((p, i) => ({ p, cell, efter, rad: r.rad, par: !!r.linjer, personer: r.linjer ? [r.data.personer[i]] : r.data.personer }));
+      const nasta = egna(r.rad).slice(egna(r.rad).indexOf(cell) + 1).find(textRuta), efter = textRuta(nasta);
+      return (r.linjer || [r.p]).map((p, i) => ({ p, cell, nasta, efter, rad: r.rad, par: !!r.linjer, personer: r.linjer ? [r.data.personer[i]] : r.data.personer }));
     }).filter(d => d.efter && textRuta(d.p) && d.personer.length && !d.personer.some(x => x.okand));
     if (!delar.length) return;
     const forstaRaden = p => {
@@ -1313,36 +1321,63 @@
       d.klippt = d.klippare.some(e => e.clientWidth && e.scrollWidth > e.clientWidth + 1);
       d.pil = pil && !d.p.contains(pil) ? pil : null;
       // Lottade par: pilen står mellan namnen, så raderna får sluta före den
-      d.slut = d.par && !bred && d.pil ? Math.min(slut, d.pil.getBoundingClientRect().left - 8) : slut;
+      d.slut = d.par && under && d.pil ? Math.min(slut, d.pil.getBoundingClientRect().left - 8) : slut;
       if (d.par) d.pil = null;
       d.snett = d.pil ? mitt(d.pil.getBoundingClientRect()) - mitt(namn) : 0;
     });
+    const liten = bred && under, langstNr = Math.max(0, ...delar.map(d => textbredd(pdgaNummer(d.personer), d.nasta, liten ? 10 : 12)));
+    if (bred && !under && prova) {
+      const ratingar = { ingen: 0, bada: 2 }[val.rondRating] ?? 1;
+      const allt = ratingar * 58 + (val.rondNummer && langstNr ? langstNr + 12 : 0) + (val.rondKlubb && delar.some(d => d.personer.some(x => x.klubb)) ? 100 : 0);
+      // Raden är 28 px på Tjing. Är den lägre än så går det inte in två rader text.
+      const hojd = Math.min(...rader.map(r => {
+        const namn = textRuta(r.p), ut = r.p && egna(r.rad).map(c => c.getBoundingClientRect()).find(c => c.height && c.top >= namn.bottom - 1);
+        return (ut ? ut.top : r.rad.getBoundingClientRect().bottom) - r.rad.getBoundingClientRect().top;
+      }));
+      if (hojd >= 26.5 && !delar.some(d => d.par) && delar.some(d => slut - d.hoger < allt)) {
+        const fore = rader.map(r => r.rad.getBoundingClientRect().height);
+        vidNamnen(rader, bred, true);
+        if (rader.every((r, i) => r.rad.getBoundingClientRect().height <= fore[i] + 0.6)) return;
+        rensaRond();
+        aterstall();
+        vidNamnen(rader, bred, false, false);
+        return;
+      }
+    }
+    const steg = liten ? 11 : 15;
     delar.forEach(d => {
       if (d.klippt && bred) return;
-      const el = d.el = skapa('xk-rond', bred ? 'xk-vid' : 'xk-nedan');
+      const el = d.el = skapa('xk-rond', under ? 'xk-nedan' + (liten ? ' xk-liten' : '') : 'xk-vid');
+      // Tjing har ett eget typsnitt för fet text. Samma som i kolumnen bredvid, alltså vanlig stil.
+      el.style.setProperty('--xk-typ', getComputedStyle(textElement(d.nasta)).fontFamily);
+      if (langstNr < 60) el.style.setProperty('--xk-nr', Math.ceil(langstNr) + 'px');
       el.style.setProperty('--xk-tal', plats);
       if (val.rondRating !== 'ingen') el.append(...rondRating(d.personer, val.rondRating));
       if (!d.personer.some(x => x.pdgaRating || x.tjingRating)) el.replaceChildren();
       const klubbar = [...new Set(d.personer.map(x => x.klubb).filter(Boolean))].join(' / ');
+      const nummer = pdgaNummer(d.personer);
+      if (val.rondNummer && nummer) el.append(skapa('span', 'xk-nr', nummer));
       if (val.rondKlubb && klubbar) el.append(skapa('span', 'xk-klubb', klubbar));
       if (!el.children.length) { d.el = null; return; }
-      el.title = d.personer.map(x => `${d.personer.length > 1 ? x.namn + ': ' : ''}PDGA ${x.pdgaRating || '–'}, Tjing ${x.tjingRating || '–'}${x.klubb ? ', ' + x.klubb : ''}`).join('\n');
+      el.title = d.personer.map(x => `${d.personer.length > 1 ? x.namn + ': ' : ''}PDGA ${x.pdgaRating || '–'}, Tjing ${x.tjingRating || '–'}${x.pdgaNumber ? ', #' + x.pdgaNumber : ''}${x.klubb ? ', ' + x.klubb : ''}`).join('\n');
       if (d.klippt) viktigt(d.p, 'white-space', 'normal');
       d.klippare.forEach(e => viktigt(e, 'overflow', 'visible'));
       // Pilen står kvar i höjd med namnet
-      if (!bred && d.pil) satt(d.pil, 'margin-bottom', '15px');
+      if (under && d.pil) satt(d.pil, 'margin-bottom', steg + 'px');
+      if (liten) satt(d.p, 'line-height', '14px');
       d.p.append(el);
     });
     const ritade = delar.filter(d => d.el);
     if (!ritade.length) return;
     ritade.forEach(d => { d.siffror = [...d.el.querySelectorAll('.xk-del')].reduce((a, e) => a + e.getBoundingClientRect().width + 12, 0); });
     const siffror = Math.max(...ritade.map(d => d.siffror));
-    const behov = siffror + (val.rondKlubb ? 56 : 0);
+    const nr = Math.max(0, ...ritade.map(d => d.el.querySelector('.xk-nr')?.getBoundingClientRect().width || 0)) + 12;
+    const medNr = siffror + (val.rondNummer ? nr : 0), behov = medNr + (val.rondKlubb ? 56 : 0);
     // Rak kolumn efter det längsta namnet som lämnar plats. Ännu längre namn får sitt direkt efter sig.
     const langst = plats => Math.max(0, ...ritade.filter(d => slut - d.hoger >= plats).map(d => d.hoger));
-    const kolumn = langst(behov) || langst(siffror);
+    const kolumn = langst(behov) || langst(medNr) || langst(siffror);
     ritade.forEach(d => {
-      const x = bred ? Math.max(kolumn, d.hoger) : d.vanster, bredd = Math.floor(d.slut - x);
+      const x = !under ? Math.max(kolumn, d.hoger) : d.vanster, bredd = Math.floor(d.slut - x);
       if (bredd < 40) { d.el.remove(); d.el = null; return; }
       d.x = x;
       d.el.style.width = bredd + 'px';
@@ -1355,8 +1390,8 @@
         if (d.p.getBoundingClientRect().bottom > e.getBoundingClientRect().bottom + 1) { satt(e, 'height', 'auto'); satt(e, 'max-height', 'none'); }
       }
     });
-    if (!bred) kvar.filter(d => d.pil).map(d => [d, mitt(d.pil.getBoundingClientRect()) - mitt(forstaRaden(d.p)) - d.snett])
-      .forEach(([d, av]) => satt(d.pil, 'margin-bottom', 15 + 2 * av + 'px'));
+    if (under) kvar.filter(d => d.pil).map(d => [d, mitt(d.pil.getBoundingClientRect()) - mitt(forstaRaden(d.p)) - d.snett])
+      .forEach(([d, av]) => satt(d.pil, 'margin-bottom', steg + 2 * av + 'px'));
     const fel = kvar.map(d => d.x - d.el.getBoundingClientRect().left);
     kvar.forEach((d, i) => {
       d.el.style.marginLeft = fel[i] + 'px';
@@ -1376,29 +1411,51 @@
     const lada = kolumn.parentElement, ovriga = [...lada.children].filter(e => e !== kolumn && textRuta(e));
     const sist = egna(rad).filter(c => c !== ruta && textRuta(c)).pop(), varden = ovriga[ovriga.length - 1];
     const mitten = e => { const b = textRuta(e); return (b.left + b.right) / 2; };
-    const snett = () => Math.abs(mitten(varden) - mitten(sist));
-    if (ovriga.length && sist && /flex/.test(getComputedStyle(lada).display)) {
-      const fore = snett();
-      satt(kolumn, 'flex', '1 1 0px');
-      satt(kolumn, 'min-width', '0px');
-      if (snett() > fore + 1) aterstall([kolumn]);
+    if (ovriga.length > 1 && sist && /flex/.test(getComputedStyle(lada).display)) {
+      // Inget får växa eller krympa efter innehållet. Då går platsen att räkna ut exakt, och den blir
+      // likadan varje gång listan ritas om: värdena mitt under lagets resultat, etiketterna strax före.
+      const v = textRuta(varden), bredd = Math.ceil(v.right - v.left) + 16;
+      satt(lada, 'justify-content', 'flex-start');
+      [kolumn, ...ovriga].forEach(e => { satt(e, 'flex', '0 0 auto'); satt(e, 'min-width', '0px'); satt(e, 'box-sizing', 'border-box'); });
+      satt(varden, 'width', bredd + 'px');
+      satt(varden, 'padding-left', '0px');
+      satt(varden, 'padding-right', '0px');
+      satt(kolumn, 'width', '120px');
+      satt(kolumn, 'width', Math.max(20, kolumn.getBoundingClientRect().width + mitten(sist) - mitten(varden)) + 'px');
     }
-    const vanster = textRuta(p).left, kant = Math.min(Infinity, ...ovriga.map(e => textRuta(e).left)) - 10;
+    // Tjing centrerar namnen. Här börjar alla där lagnamnet börjar.
     namn.forEach(e => {
-      klippare(e, kolumn.parentElement).forEach(k => viktigt(k, 'overflow', 'visible'));
+      for (let a = e.parentElement; a && a !== lada; a = a.parentElement) {
+        const stil = getComputedStyle(a);
+        if (/flex/.test(stil.display)) satt(a, /column/.test(stil.flexDirection) ? 'align-items' : 'justify-content', 'flex-start');
+        satt(a, 'text-align', 'left');
+      }
+      klippare(e, lada).forEach(k => viktigt(k, 'overflow', 'visible'));
       viktigt(e, 'white-space', 'nowrap');
+      satt(e, 'text-align', 'left');
+    });
+    const vanster = textRuta(p).left, kant = Math.min(Infinity, ...ovriga.map(e => textRuta(e).left)) - 10;
+    // Samma textstorlek på alla i laget
+    for (const storlek of ['14px', '13px', '12px']) {
+      const langst = Math.max(...namn.map(e => { const b = textRuta(e); return b.right - b.left; }));
+      if (vanster + langst <= kant) break;
+      namn.forEach(e => satt(e, 'font-size', storlek));
+    }
+    namn.forEach(e => {
       const indrag = vanster - textRuta(e).left;
-      if (Math.abs(indrag) > 0.5 && Math.abs(indrag) < 60) satt(e, 'margin-left', parseFloat(getComputedStyle(e).marginLeft) + indrag + 'px');
-      for (const storlek of ['14px', '13px', '12px']) {
-        if (textRuta(e).right <= kant) break;
-        satt(e, 'font-size', storlek);
-      }
+      if (Math.abs(indrag) < 0.5) return;
+      const grund = parseFloat(getComputedStyle(e).marginLeft) || 0;
+      satt(e, 'margin-left', grund + indrag + 'px');
+      // Flyttas texten inte lika mycket som marginalen räknas det om efter det som faktiskt hände
+      const kvar = vanster - textRuta(e).left, del = 1 - kvar / indrag;
+      if (Math.abs(kvar) >= 0.5 && del > 0.1) satt(e, 'margin-left', grund + indrag / del + 'px');
+    });
+    namn.forEach(e => {
       // Ett extremt långt namn: då klipps det strax före etiketterna
-      if (textRuta(e).right > kant) {
-        satt(e, 'width', Math.floor(kant - vanster) + 'px');
-        satt(e, 'text-overflow', 'ellipsis');
-        viktigt(e, 'overflow', 'hidden');
-      }
+      if (textRuta(e).right <= kant) return;
+      satt(e, 'width', Math.floor(kant - vanster) + 'px');
+      satt(e, 'text-overflow', 'ellipsis');
+      viktigt(e, 'overflow', 'hidden');
     });
   }
 
@@ -1461,6 +1518,7 @@
         const person = kvar.splice(i, 1)[0];
         const info = skapa('xk-info', 'xk-laginfo');
         const tal = uppgift('', ...rondRating([person], valet));
+        if (person.pdgaNumber) tal.append(skapa('span', 'xk-nr', '#' + person.pdgaNumber));
         info.append(tal);
         if (person.klubb) info.append(skapa('span', 'xk-klubb', person.klubb));
         info.title = person.klubb || '';
@@ -1486,6 +1544,7 @@
       if (parseFloat(getComputedStyle(namn).fontSize) > 13) satt(namn, 'font-size', '13px');
       satt(namn, 'line-height', '15px');
     });
+    if (vaxer()) agare.forEach((namn, e) => { satt(namn, 'line-height', '13px'); e.style.height = '12px'; });
   }
 
   // ---------- Statistiken ----------

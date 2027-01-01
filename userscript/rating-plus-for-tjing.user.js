@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.28.1
+// @version      1.28.2
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -58,7 +58,7 @@ function laggTillStil(css) {
   el.textContent = css;
   (document.head || document.documentElement).append(el);
 }
-const CSS_TEXT = "/* Utanför sidans egen layout, så att raden aldrig bryts oavsett grid eller flex */\n.xk-celler { position: absolute !important; top: 0; bottom: 0; display: flex !important; align-items: center; }\n.xk-cell, .xk-rubrik { box-sizing: border-box; padding: 0 4px; text-align: right; flex: 0 0 auto; white-space: nowrap; }\n.xk-cell { display: flex !important; flex-direction: column; justify-content: center; }\n.xk-varde { display: block !important; overflow: hidden; text-overflow: ellipsis; line-height: var(--xk-radhojd, 30px); color: inherit; }\n.xk-rubriker { position: absolute !important; top: 0; bottom: 0; display: flex !important; align-items: center; pointer-events: none; }\n.xk-cell:not(.xk-snitt) { transform: translateY(var(--xk-y, 0px)); }\n/* Lagnamnet ovanför spelarna, när Tjing bara visar dem */\n.xk-lagnamn { position: absolute !important; display: block !important; pointer-events: none; font-size: 14px !important; line-height: 20px !important; color: #5f6275; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; visibility: visible !important; opacity: 1 !important; }\n/* Spelarnas namn under lagnamnet */\n.xk-namnlista { position: absolute !important; display: block !important; pointer-events: none; text-align: left; visibility: visible !important; opacity: 1 !important; }\n.xk-spelare { display: block !important; font-size: 14px; line-height: 20px; color: #5f6275; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n\n.xk-namnlista.xk-ensam .xk-spelare { font-size: inherit; line-height: 22px; color: inherit; }\n.xk-under.xk-ensam .xk-spelare { font-size: 14px; color: inherit; }\n\n/* Breda tabellen är vänsterställd */\n.xk-bred .xk-cell, .xk-bred .xk-rubrik { text-align: left; padding: 0; }\n\n/* Smala tabellen: egna pilar och rubrik, i samma stil som Tjings */\n.xk-nav { position: absolute; top: 0; right: 0; bottom: 0; display: flex; overflow: hidden; visibility: visible; }\n.xk-pil { display: flex; align-items: center; justify-content: center; min-width: 0; text-align: center; width: 40px; border: 0; margin: 0; padding: 0; background: #e8e9ee; color: #2f323c; cursor: pointer; }\n.xk-pil:disabled { background: transparent; color: #c9cad3; cursor: default; }\n.xk-pil:focus-visible { outline: 2px solid #2f323c; outline-offset: -3px; }\n.xk-etikett { position: absolute; left: 12px; right: 92px; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }\n\n/* Breda tabellen: pilar när alla våra kolumner inte ryms */\n.xk-blad { display: flex !important; margin-left: auto; pointer-events: auto; border-radius: 6px; overflow: hidden; }\n.xk-blad .xk-pil { width: 24px; height: 28px; flex: none; }\n\n/* Resultatsidan: högerställda kolumner, och på små skärmar en egen rad under namnet */\n.xk-hoger .xk-rubrik { display: flex !important; align-self: stretch; align-items: center; justify-content: flex-start; flex-direction: row-reverse; padding: 0 4px; }\n.xk-hoger .xk-sortpil { margin: 0 8px 0 0; }\n.xk-under { position: absolute !important; right: 12px; display: block !important; pointer-events: none; text-align: left; visibility: visible !important; opacity: 1 !important; }\n.xk-linje { display: flex !important; gap: 10px; height: 19px; align-items: baseline; font-size: 13px; line-height: 19px; color: #5f6275; white-space: nowrap; }\n.xk-linje .xk-spelare { flex: 0 1 auto; min-width: 0; margin-right: auto; font-size: 13px; line-height: 19px; }\n.xk-del { flex: none; }\n.xk-tal { color: #2f323c; }\n\n/* Grupperna: rating under klassen, i höjd med efternamnet */\n.xk-grupp { position: absolute !important; z-index: 1; display: flex !important; align-items: center; gap: 8px; white-space: nowrap; visibility: visible !important; opacity: 1 !important; }\n\n/* Lagets spelare under lagnamnet i ett gruppkort */\n.xk-laget { display: block !important; text-align: left; font-size: 14px !important; line-height: 21px !important; }\n.xk-lagrad { display: flex !important; justify-content: space-between; gap: 8px; height: 21px; line-height: 21px; }\n.xk-topprad { justify-content: flex-start; align-items: flex-start; gap: 10px; }\n.xk-topprad .xk-tal { min-width: 0 !important; }\n.xk-topprad .xk-stjarna { width: auto; }\n.xk-lagspelare { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #5f6275; }\n.xk-lagtal { display: flex !important; flex: none; gap: 8px; }\n\n.xk-snittrad { height: 24px; margin-top: 2px; padding-top: 2px; border-top: 1px solid rgb(47 50 60 / 12%); }\n\n/* Lagnamn och snitt på en rad */\n.xk-lagrubrik { justify-content: flex-start; gap: 10px; height: 21px; font-size: 14px !important; line-height: 21px !important; }\n/* Statistiken. Inget eget lager, så att den fasta rubrikraden täcker ratingen. */\n.xk-grupp.xk-ist { z-index: auto; flex-wrap: wrap; align-content: flex-start; row-gap: 0; pointer-events: none; gap: 8px; font-size: 12px !important; line-height: 15px !important; color: #5f6275; }\n.xk-ist .xk-del { height: 15px; display: inline-flex !important; align-items: center; justify-content: flex-end; }\n.xk-ist .xk-tal { min-width: 0; }\n.xk-ist .xk-r { width: 10px; height: 10px; }\n.xk-ist .xk-romb { width: 12px; height: 12px; }\n.xk-grupp.xk-lagrubrik .xk-tal { min-width: 0; }\n.xk-lagrubrik .xk-stjarna { width: auto; }\n.xk-flerrad { display: block !important; height: auto; white-space: normal; line-height: 20px !important; }\n.xk-flerrad .xk-lagspelare { margin-right: 10px; overflow-wrap: anywhere; }\n.xk-flerrad .xk-lagtal { display: inline-flex !important; white-space: nowrap; }\n.xk-del .xk-blandat { width: 14px; height: 14px; margin: 0 2px 0 -1px; vertical-align: -3px; }\n\n/* Smal resultatsida med en spelare per rad: rating till höger om namnet */\n.xk-bredvid .xk-linje { position: absolute; right: 0; gap: 8px; }\n\n/* R-ikonen före rating, som på Tjing */\n.xk-rtext { display: inline-flex !important; align-items: center; }\n.xk-r { width: 12px; height: 12px; flex: none; margin-right: 4px; }\n.xk-romb { width: 15px; height: 15px; }\n.xk-r path { fill: currentColor; fill-rule: evenodd; stroke: none; }\n.xk-del .xk-r { fill: #7f8297; color: #7f8297; display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }\n.xk-del .xk-romb { width: 12px; height: 12px; vertical-align: -2px; }\n\n/* PDGA-rating länkar till pdga.com */\n.xk-lank { font: inherit !important; letter-spacing: inherit !important; color: inherit !important; text-decoration: none !important; cursor: pointer; pointer-events: auto; }\n.xk-lank:hover, .xk-lank:focus-visible { text-decoration: underline !important; }\n\n/* Raka kolumner: ikonen och talet har alltid lika bred plats */\n.xk-grupp .xk-tal, .xk-bredvid .xk-tal { display: inline-block !important; position: relative; min-width: var(--xk-tal, 0); text-align: right; font-variant-numeric: normal; }\n.xk-grupp .xk-r:not(.xk-romb), .xk-bredvid .xk-r:not(.xk-romb) { margin: 0 4px 0 1px; }\n/* Eget typsnitt: i Tjings är asterisken väldigt liten. Utan bredd, så att talen ändå står rakt. */\n.xk-stjarna { display: inline-block !important; width: 0; overflow: visible; text-indent: 1px; vertical-align: -.12em; font: bold 1.4em/0 Arial, Helvetica, sans-serif !important; letter-spacing: 0; color: #2f323c; }\n\n/* Snittkolumnerna: ikon och tal, med asterisken utanför så att talen står rakt */\n.xk-snitt .xk-r { display: inline-block; margin: 0 5px 0 1px; vertical-align: -1px; }\n.xk-snitt .xk-romb { width: 14px; height: 14px; margin: 0 4px 0 0; vertical-align: -2px; }\n.xk-snitt .xk-r, .xk-snittlinje .xk-r { color: #7f8297; }\n.xk-snitt .xk-tal { display: inline-block !important; position: relative; min-width: 1.8em; text-align: right; color: inherit; }\n.xk-snitt .xk-varde { overflow: visible; }\n.xk-bred .xk-snitt .xk-tal:first-child { text-align: left; }\n.xk-snittlinje .xk-r { margin-left: 2px; }\n.xk-snittlinje .xk-stjarna { width: auto; }\n\n/* Sorterbara rubriker */\n.xk-sort { cursor: pointer; pointer-events: auto; }\n.xk-rubriker .xk-sort { align-self: stretch; display: flex !important; align-items: center; justify-content: flex-start; }\n.xk-sort:focus-visible { outline: 2px solid #2f323c; outline-offset: -3px; }\n/* Ny placeringssiffra när vi sorterar; Tjings egen text lämnas orörd */\n[data-xk-nr] { font-size: 0 !important; }\n[data-xk-nr]::before { content: attr(data-xk-nr); font-size: var(--xk-storlek, 16px); }\n\n.xk-chevron { width: 16px; height: 16px; flex: none; }\n.xk-sortpil { width: 12px; height: 13px; flex: none; margin-left: 8px; }\n.xk-chevron path, .xk-sortpil path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }\n.xk-sortpil path { stroke-linecap: butt; }\n\n/* En rond: rating och klubb efter namnet, eller på en egen rad under det på smal skärm.\n   Det som inte ryms bryts till en rad som inte syns. */\nxk-rond { display: inline-flex !important; flex-wrap: wrap; align-items: center; column-gap: 12px; overflow: hidden; height: 15px; font-size: 12px !important; font-weight: 400 !important; line-height: 15px !important; letter-spacing: 0; color: #5f6275; text-align: left; white-space: nowrap; visibility: visible !important; opacity: 1 !important; }\nxk-rond *, xk-info * { font-size: inherit !important; font-weight: 400 !important; line-height: inherit !important; }\nxk-rond .xk-stjarna, xk-info .xk-stjarna { font-size: 1.4em !important; font-weight: 700 !important; line-height: 0 !important; }\nxk-rond.xk-vid { vertical-align: middle; margin-top: -4px; margin-bottom: -4px; }\nxk-rond.xk-nedan { vertical-align: -16px; }\nxk-rond .xk-del, .xk-laginfo .xk-del { display: inline-flex !important; align-items: center; height: 15px; flex: none; font-weight: 400; }\nxk-rond .xk-r, .xk-laginfo .xk-r { vertical-align: 0; margin: 0 3px 0 1px; }\nxk-rond .xk-romb, .xk-laginfo .xk-romb { margin: 0 2px 0 0; }\nxk-rond .xk-tal { min-width: var(--xk-tal, 0); text-align: left; color: #2f323c; }\nxk-rond .xk-klubb { flex: 1 1 56px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n\n/* En rond: den utfällda rutan */\nxk-info { text-align: left; visibility: visible !important; opacity: 1 !important; }\n.xk-spelarinfo { display: block !important; max-width: 100%; font-size: 13px; line-height: 18px; color: #2f323c; }\n.xk-uppgift { display: block !important; overflow-wrap: anywhere; }\n.xk-vad { color: #7f8297; }\n.xk-laginfo { display: block !important; margin: 0 0 4px; font-size: 12px !important; line-height: 15px !important; color: #5f6275; }\n.xk-laginfo .xk-uppgift { display: flex !important; gap: 8px; }\n.xk-laginfo .xk-klubb { display: block !important; overflow-wrap: anywhere; }\n.xk-tat.xk-spelarinfo { font-size: 12px !important; line-height: 15px !important; }\n.xk-tat.xk-spelarinfo .xk-uppgift:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.xk-tat.xk-laginfo { margin: 0; line-height: 13px !important; }\n.xk-tat .xk-klubb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.xk-tatast.xk-laginfo { display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 8px; height: 13px; line-height: 13px !important; overflow: hidden; }\n.xk-tatast .xk-uppgift { display: contents !important; }\n.xk-tatast .xk-del { height: 13px; }\n.xk-tatast .xk-klubb { flex: 1 1 50px; min-width: 0; }\n\n/* Tjings övergångar ska inte animera våra element */\n.xk-celler, .xk-rubriker, .xk-nav, .xk-etikett,\n.xk-namnlista, .xk-lagnamn, .xk-under, .xk-grupp, .xk-grupp *, .xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }\n\n/* Tjings regler för rader och rubriker ska inte kunna dölja våra kolumner */\n.xk-celler, .xk-cell, .xk-varde, .xk-rubriker, .xk-rubrik { visibility: visible !important; opacity: 1 !important; }\n";
+const CSS_TEXT = "/* Utanför sidans egen layout, så att raden aldrig bryts oavsett grid eller flex */\n.xk-celler { position: absolute !important; top: 0; bottom: 0; display: flex !important; align-items: center; }\n.xk-cell, .xk-rubrik { box-sizing: border-box; padding: 0 4px; text-align: right; flex: 0 0 auto; white-space: nowrap; }\n.xk-cell { display: flex !important; flex-direction: column; justify-content: center; }\n.xk-varde { display: block !important; overflow: hidden; text-overflow: ellipsis; line-height: var(--xk-radhojd, 30px); color: inherit; }\n.xk-rubriker { position: absolute !important; top: 0; bottom: 0; display: flex !important; align-items: center; pointer-events: none; }\n.xk-cell:not(.xk-snitt) { transform: translateY(var(--xk-y, 0px)); }\n/* Lagnamnet ovanför spelarna, när Tjing bara visar dem */\n.xk-lagnamn { position: absolute !important; display: block !important; pointer-events: none; font-size: 14px !important; line-height: 20px !important; color: #5f6275; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; visibility: visible !important; opacity: 1 !important; }\n/* Spelarnas namn under lagnamnet */\n.xk-namnlista { position: absolute !important; display: block !important; pointer-events: none; text-align: left; visibility: visible !important; opacity: 1 !important; }\n.xk-spelare { display: block !important; font-size: 14px; line-height: 20px; color: #5f6275; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n\n.xk-namnlista.xk-ensam .xk-spelare { font-size: inherit; line-height: 22px; color: inherit; }\n.xk-under.xk-ensam .xk-spelare { font-size: 14px; color: inherit; }\n\n/* Breda tabellen är vänsterställd */\n.xk-bred .xk-cell, .xk-bred .xk-rubrik { text-align: left; padding: 0; }\n\n/* Smala tabellen: egna pilar och rubrik, i samma stil som Tjings */\n.xk-nav { position: absolute; top: 0; right: 0; bottom: 0; display: flex; overflow: hidden; visibility: visible; }\n.xk-pil { display: flex; align-items: center; justify-content: center; min-width: 0; text-align: center; width: 40px; border: 0; margin: 0; padding: 0; background: #e8e9ee; color: #2f323c; cursor: pointer; }\n.xk-pil:disabled { background: transparent; color: #c9cad3; cursor: default; }\n.xk-pil:focus-visible { outline: 2px solid #2f323c; outline-offset: -3px; }\n.xk-etikett { position: absolute; left: 12px; right: 92px; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }\n\n/* Breda tabellen: pilar när alla våra kolumner inte ryms */\n.xk-blad { display: flex !important; margin-left: auto; pointer-events: auto; border-radius: 6px; overflow: hidden; }\n.xk-blad .xk-pil { width: 24px; height: 28px; flex: none; }\n\n/* Resultatsidan: högerställda kolumner, och på små skärmar en egen rad under namnet */\n.xk-hoger .xk-rubrik { display: flex !important; align-self: stretch; align-items: center; justify-content: flex-start; flex-direction: row-reverse; padding: 0 4px; }\n.xk-hoger .xk-sortpil { margin: 0 8px 0 0; }\n.xk-under { position: absolute !important; right: 12px; display: block !important; pointer-events: none; text-align: left; visibility: visible !important; opacity: 1 !important; }\n.xk-linje { display: flex !important; gap: 10px; height: 19px; align-items: baseline; font-size: 13px; line-height: 19px; color: #5f6275; white-space: nowrap; }\n.xk-linje .xk-spelare { flex: 0 1 auto; min-width: 0; margin-right: auto; font-size: 13px; line-height: 19px; }\n.xk-del { flex: none; }\n.xk-tal { color: #2f323c; }\n\n/* Grupperna: rating under klassen, i höjd med efternamnet */\n.xk-grupp { position: absolute !important; z-index: 1; display: flex !important; align-items: center; gap: 8px; white-space: nowrap; visibility: visible !important; opacity: 1 !important; }\n\n/* Lagets spelare under lagnamnet i ett gruppkort */\n.xk-laget { display: block !important; text-align: left; font-size: 14px !important; line-height: 21px !important; }\n.xk-lagrad { display: flex !important; justify-content: space-between; gap: 8px; height: 21px; line-height: 21px; }\n.xk-topprad { justify-content: flex-start; align-items: flex-start; gap: 10px; }\n.xk-topprad .xk-tal { min-width: 0 !important; }\n.xk-topprad .xk-stjarna { width: auto; }\n.xk-lagspelare { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #5f6275; }\n.xk-lagtal { display: flex !important; flex: none; gap: 8px; }\n\n.xk-snittrad { height: 24px; margin-top: 2px; padding-top: 2px; border-top: 1px solid rgb(47 50 60 / 12%); }\n\n/* Lagnamn och snitt på en rad */\n.xk-lagrubrik { justify-content: flex-start; gap: 10px; height: 21px; font-size: 14px !important; line-height: 21px !important; }\n/* Statistiken. Inget eget lager, så att den fasta rubrikraden täcker ratingen. */\n.xk-grupp.xk-ist { z-index: auto; flex-wrap: wrap; align-content: flex-start; row-gap: 0; pointer-events: none; gap: 8px; font-size: 12px !important; line-height: 15px !important; color: #5f6275; }\n.xk-ist .xk-del { height: 15px; display: inline-flex !important; align-items: center; justify-content: flex-end; }\n.xk-ist .xk-tal { min-width: 0; }\n.xk-ist .xk-r { width: 10px; height: 10px; }\n.xk-ist .xk-romb { width: 12px; height: 12px; }\n.xk-grupp.xk-lagrubrik .xk-tal { min-width: 0; }\n.xk-lagrubrik .xk-stjarna { width: auto; }\n.xk-flerrad { display: block !important; height: auto; white-space: normal; line-height: 20px !important; }\n.xk-flerrad .xk-lagspelare { margin-right: 10px; overflow-wrap: anywhere; }\n.xk-flerrad .xk-lagtal { display: inline-flex !important; white-space: nowrap; }\n.xk-del .xk-blandat { width: 14px; height: 14px; margin: 0 2px 0 -1px; vertical-align: -3px; }\n\n/* Smal resultatsida med en spelare per rad: rating till höger om namnet */\n.xk-bredvid .xk-linje { position: absolute; right: 0; gap: 8px; }\n\n/* R-ikonen före rating, som på Tjing */\n.xk-rtext { display: inline-flex !important; align-items: center; }\n.xk-r { width: 12px; height: 12px; flex: none; margin-right: 4px; }\n.xk-romb { width: 15px; height: 15px; }\n.xk-r path { fill: currentColor; fill-rule: evenodd; stroke: none; }\n.xk-del .xk-r { fill: #7f8297; color: #7f8297; display: inline-block; width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }\n.xk-del .xk-romb { width: 12px; height: 12px; vertical-align: -2px; }\n\n/* PDGA-rating länkar till pdga.com */\n.xk-lank { font: inherit !important; letter-spacing: inherit !important; color: inherit !important; text-decoration: none !important; cursor: pointer; pointer-events: auto; }\n.xk-lank:hover, .xk-lank:focus-visible { text-decoration: underline !important; }\n\n/* Raka kolumner: ikonen och talet har alltid lika bred plats */\n.xk-grupp .xk-tal, .xk-bredvid .xk-tal { display: inline-block !important; position: relative; min-width: var(--xk-tal, 0); text-align: right; font-variant-numeric: normal; }\n.xk-grupp .xk-r:not(.xk-romb), .xk-bredvid .xk-r:not(.xk-romb) { margin: 0 4px 0 1px; }\n/* Eget typsnitt: i Tjings är asterisken väldigt liten. Utan bredd, så att talen ändå står rakt. */\n.xk-stjarna { display: inline-block !important; width: 0; overflow: visible; text-indent: 1px; vertical-align: -.12em; font: bold 1.4em/0 Arial, Helvetica, sans-serif !important; letter-spacing: 0; color: #2f323c; }\n\n/* Snittkolumnerna: ikon och tal, med asterisken utanför så att talen står rakt */\n.xk-snitt .xk-r { display: inline-block; margin: 0 5px 0 1px; vertical-align: -1px; }\n.xk-snitt .xk-romb { width: 14px; height: 14px; margin: 0 4px 0 0; vertical-align: -2px; }\n.xk-snitt .xk-r, .xk-snittlinje .xk-r { color: #7f8297; }\n.xk-snitt .xk-tal { display: inline-block !important; position: relative; min-width: 1.8em; text-align: right; color: inherit; }\n.xk-snitt .xk-varde { overflow: visible; }\n.xk-bred .xk-snitt .xk-tal:first-child { text-align: left; }\n.xk-snittlinje .xk-r { margin-left: 2px; }\n.xk-snittlinje .xk-stjarna { width: auto; }\n\n/* Sorterbara rubriker */\n.xk-sort { cursor: pointer; pointer-events: auto; }\n.xk-rubriker .xk-sort { align-self: stretch; display: flex !important; align-items: center; justify-content: flex-start; }\n.xk-sort:focus-visible { outline: 2px solid #2f323c; outline-offset: -3px; }\n/* Ny placeringssiffra när vi sorterar; Tjings egen text lämnas orörd */\n[data-xk-nr] { font-size: 0 !important; }\n[data-xk-nr]::before { content: attr(data-xk-nr); font-size: var(--xk-storlek, 16px); }\n\n.xk-chevron { width: 16px; height: 16px; flex: none; }\n.xk-sortpil { width: 12px; height: 13px; flex: none; margin-left: 8px; }\n.xk-chevron path, .xk-sortpil path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }\n.xk-sortpil path { stroke-linecap: butt; }\n\n/* En rond: rating och klubb efter namnet, eller på en egen rad under det på smal skärm.\n   Det som inte ryms bryts till en rad som inte syns. */\nxk-rond { display: inline-flex !important; flex-wrap: wrap; align-items: center; column-gap: 12px; overflow: hidden; height: 15px; font-size: 12px !important; font-weight: 400 !important; line-height: 15px !important; letter-spacing: 0; color: #5f6275; text-align: left; white-space: nowrap; visibility: visible !important; opacity: 1 !important; }\nxk-rond *, xk-info * { font-size: inherit !important; font-weight: 400 !important; line-height: inherit !important; }\nxk-rond .xk-stjarna, xk-info .xk-stjarna { font-size: 1.4em !important; font-weight: 700 !important; line-height: 0 !important; }\nxk-rond.xk-vid { vertical-align: middle; margin-top: -4px; margin-bottom: -4px; }\nxk-rond.xk-nedan { vertical-align: -16px; }\nxk-rond .xk-nr { flex: none; min-width: var(--xk-nr, 0); }\nxk-rond, xk-rond *:not(.xk-stjarna) { font-family: var(--xk-typ, inherit) !important; }\nxk-rond .xk-del, .xk-laginfo .xk-del { display: inline-flex !important; align-items: center; height: 15px; flex: none; font-weight: 400; }\nxk-rond .xk-r, .xk-laginfo .xk-r { vertical-align: 0; margin: 0 3px 0 1px; }\nxk-rond .xk-romb, .xk-laginfo .xk-romb { margin: 0 2px 0 0; }\nxk-rond .xk-tal { min-width: var(--xk-tal, 0); text-align: left; color: #2f323c; }\nxk-rond .xk-klubb { flex: 1 1 56px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }\nxk-rond.xk-liten { height: 11px; font-size: 10px !important; line-height: 11px !important; column-gap: 8px; vertical-align: -12px; }\nxk-rond.xk-liten .xk-del { height: 11px; }\nxk-rond.xk-liten .xk-r { width: 8px; height: 8px; }\nxk-rond.xk-liten .xk-romb { width: 10px; height: 10px; }\n\n/* En rond: den utfällda rutan */\nxk-info { text-align: left; visibility: visible !important; opacity: 1 !important; }\n.xk-spelarinfo { display: block !important; max-width: 100%; font-size: 13px; line-height: 18px; color: #2f323c; }\n.xk-uppgift { display: block !important; overflow-wrap: anywhere; }\n.xk-vad { color: #7f8297; }\n.xk-laginfo { display: block !important; margin: 0 0 4px; font-size: 12px !important; line-height: 15px !important; color: #5f6275; }\n.xk-laginfo .xk-uppgift { display: flex !important; gap: 8px; }\n.xk-laginfo .xk-klubb { display: block !important; overflow-wrap: anywhere; }\n.xk-tat.xk-spelarinfo { font-size: 12px !important; line-height: 15px !important; }\n.xk-tat.xk-spelarinfo .xk-uppgift:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.xk-tat.xk-laginfo { margin: 0; line-height: 13px !important; }\n.xk-tat .xk-klubb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.xk-tatast.xk-laginfo { display: flex !important; flex-wrap: wrap; align-items: center; column-gap: 8px; height: 13px; line-height: 13px !important; overflow: hidden; }\n.xk-tatast .xk-uppgift { display: contents !important; }\n.xk-tatast .xk-del { height: 13px; }\n.xk-tatast .xk-klubb { flex: 1 1 50px; min-width: 0; }\n\n/* Tjings övergångar ska inte animera våra element */\n.xk-celler, .xk-rubriker, .xk-nav, .xk-etikett,\n.xk-namnlista, .xk-lagnamn, .xk-under, .xk-grupp, .xk-grupp *, .xk-celler *, .xk-rubriker *, .xk-nav *, .xk-etikett * { transition: none !important; }\n\n/* Tjings regler för rader och rubriker ska inte kunna dölja våra kolumner */\n.xk-celler, .xk-cell, .xk-varde, .xk-rubriker, .xk-rubrik { visibility: visible !important; opacity: 1 !important; }\n";
 if (typeof GM !== 'undefined' && GM.addStyle) Promise.resolve(GM.addStyle(CSS_TEXT)).catch(() => laggTillStil(CSS_TEXT));
 else laggTillStil(CSS_TEXT);
 
@@ -109,7 +109,7 @@ const KOLUMNER = [
 
 const STANDARDVAL = {
   ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
-  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true
+  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: true
 };
 // Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
 // 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.
@@ -171,7 +171,8 @@ const ENGELSKA = {
   "Visa i grupper (Groups)": "Show in Groups",
   "Rondresultat": "Round results",
   "Rating vid namnet": "Rating next to name",
-  "Klubb vid namnet": "Club next to name",
+  "Visa även": "Also show",
+  "PDGA-nummer": "PDGA number",
   "PDGA och Tjing": "PDGA and Tjing",
   "Klubb": "Club",
   "Bara i lagtävlingar": "Team events only",
@@ -1486,12 +1487,20 @@ function valjSprak(sprak) {
   };
   const viktigt = (el, stil, varde) => { satt(el, stil, varde); el.style.setProperty(stil, varde, 'important'); };
 
-  function vidNamnen(rader, bred) {
-    if (val.rondRating === 'ingen' && !val.rondKlubb) return;
+  const pdgaNummer = personer => personer.map(x => x.pdgaNumber && '#' + x.pdgaNumber).filter(Boolean).join(' / ');
+  const textbredd = (text, el, storlek) => {
+    duk.font = `400 ${storlek}px ${getComputedStyle(textElement(el)).fontFamily}`;
+    return duk.measureText(text).width;
+  };
+
+  // Efter namnet, eller på en rad under det. I breda fönster väljs raden under, med mindre text, när
+  // allt som är valt inte ryms efter namnen.
+  function vidNamnen(rader, bred, under = !bred, prova = true) {
+    if (val.rondRating === 'ingen' && !val.rondKlubb && !val.rondNummer) return;
     const delar = rader.filter(r => r.data).flatMap(r => {
       const cell = egna(r.rad).find(c => c.contains(r.p));
-      const efter = egna(r.rad).slice(egna(r.rad).indexOf(cell) + 1).map(textRuta).find(Boolean);
-      return (r.linjer || [r.p]).map((p, i) => ({ p, cell, efter, rad: r.rad, par: !!r.linjer, personer: r.linjer ? [r.data.personer[i]] : r.data.personer }));
+      const nasta = egna(r.rad).slice(egna(r.rad).indexOf(cell) + 1).find(textRuta), efter = textRuta(nasta);
+      return (r.linjer || [r.p]).map((p, i) => ({ p, cell, nasta, efter, rad: r.rad, par: !!r.linjer, personer: r.linjer ? [r.data.personer[i]] : r.data.personer }));
     }).filter(d => d.efter && textRuta(d.p) && d.personer.length && !d.personer.some(x => x.okand));
     if (!delar.length) return;
     const forstaRaden = p => {
@@ -1512,36 +1521,63 @@ function valjSprak(sprak) {
       d.klippt = d.klippare.some(e => e.clientWidth && e.scrollWidth > e.clientWidth + 1);
       d.pil = pil && !d.p.contains(pil) ? pil : null;
       // Lottade par: pilen står mellan namnen, så raderna får sluta före den
-      d.slut = d.par && !bred && d.pil ? Math.min(slut, d.pil.getBoundingClientRect().left - 8) : slut;
+      d.slut = d.par && under && d.pil ? Math.min(slut, d.pil.getBoundingClientRect().left - 8) : slut;
       if (d.par) d.pil = null;
       d.snett = d.pil ? mitt(d.pil.getBoundingClientRect()) - mitt(namn) : 0;
     });
+    const liten = bred && under, langstNr = Math.max(0, ...delar.map(d => textbredd(pdgaNummer(d.personer), d.nasta, liten ? 10 : 12)));
+    if (bred && !under && prova) {
+      const ratingar = { ingen: 0, bada: 2 }[val.rondRating] ?? 1;
+      const allt = ratingar * 58 + (val.rondNummer && langstNr ? langstNr + 12 : 0) + (val.rondKlubb && delar.some(d => d.personer.some(x => x.klubb)) ? 100 : 0);
+      // Raden är 28 px på Tjing. Är den lägre än så går det inte in två rader text.
+      const hojd = Math.min(...rader.map(r => {
+        const namn = textRuta(r.p), ut = r.p && egna(r.rad).map(c => c.getBoundingClientRect()).find(c => c.height && c.top >= namn.bottom - 1);
+        return (ut ? ut.top : r.rad.getBoundingClientRect().bottom) - r.rad.getBoundingClientRect().top;
+      }));
+      if (hojd >= 26.5 && !delar.some(d => d.par) && delar.some(d => slut - d.hoger < allt)) {
+        const fore = rader.map(r => r.rad.getBoundingClientRect().height);
+        vidNamnen(rader, bred, true);
+        if (rader.every((r, i) => r.rad.getBoundingClientRect().height <= fore[i] + 0.6)) return;
+        rensaRond();
+        aterstall();
+        vidNamnen(rader, bred, false, false);
+        return;
+      }
+    }
+    const steg = liten ? 11 : 15;
     delar.forEach(d => {
       if (d.klippt && bred) return;
-      const el = d.el = skapa('xk-rond', bred ? 'xk-vid' : 'xk-nedan');
+      const el = d.el = skapa('xk-rond', under ? 'xk-nedan' + (liten ? ' xk-liten' : '') : 'xk-vid');
+      // Tjing har ett eget typsnitt för fet text. Samma som i kolumnen bredvid, alltså vanlig stil.
+      el.style.setProperty('--xk-typ', getComputedStyle(textElement(d.nasta)).fontFamily);
+      if (langstNr < 60) el.style.setProperty('--xk-nr', Math.ceil(langstNr) + 'px');
       el.style.setProperty('--xk-tal', plats);
       if (val.rondRating !== 'ingen') el.append(...rondRating(d.personer, val.rondRating));
       if (!d.personer.some(x => x.pdgaRating || x.tjingRating)) el.replaceChildren();
       const klubbar = [...new Set(d.personer.map(x => x.klubb).filter(Boolean))].join(' / ');
+      const nummer = pdgaNummer(d.personer);
+      if (val.rondNummer && nummer) el.append(skapa('span', 'xk-nr', nummer));
       if (val.rondKlubb && klubbar) el.append(skapa('span', 'xk-klubb', klubbar));
       if (!el.children.length) { d.el = null; return; }
-      el.title = d.personer.map(x => `${d.personer.length > 1 ? x.namn + ': ' : ''}PDGA ${x.pdgaRating || '–'}, Tjing ${x.tjingRating || '–'}${x.klubb ? ', ' + x.klubb : ''}`).join('\n');
+      el.title = d.personer.map(x => `${d.personer.length > 1 ? x.namn + ': ' : ''}PDGA ${x.pdgaRating || '–'}, Tjing ${x.tjingRating || '–'}${x.pdgaNumber ? ', #' + x.pdgaNumber : ''}${x.klubb ? ', ' + x.klubb : ''}`).join('\n');
       if (d.klippt) viktigt(d.p, 'white-space', 'normal');
       d.klippare.forEach(e => viktigt(e, 'overflow', 'visible'));
       // Pilen står kvar i höjd med namnet
-      if (!bred && d.pil) satt(d.pil, 'margin-bottom', '15px');
+      if (under && d.pil) satt(d.pil, 'margin-bottom', steg + 'px');
+      if (liten) satt(d.p, 'line-height', '14px');
       d.p.append(el);
     });
     const ritade = delar.filter(d => d.el);
     if (!ritade.length) return;
     ritade.forEach(d => { d.siffror = [...d.el.querySelectorAll('.xk-del')].reduce((a, e) => a + e.getBoundingClientRect().width + 12, 0); });
     const siffror = Math.max(...ritade.map(d => d.siffror));
-    const behov = siffror + (val.rondKlubb ? 56 : 0);
+    const nr = Math.max(0, ...ritade.map(d => d.el.querySelector('.xk-nr')?.getBoundingClientRect().width || 0)) + 12;
+    const medNr = siffror + (val.rondNummer ? nr : 0), behov = medNr + (val.rondKlubb ? 56 : 0);
     // Rak kolumn efter det längsta namnet som lämnar plats. Ännu längre namn får sitt direkt efter sig.
     const langst = plats => Math.max(0, ...ritade.filter(d => slut - d.hoger >= plats).map(d => d.hoger));
-    const kolumn = langst(behov) || langst(siffror);
+    const kolumn = langst(behov) || langst(medNr) || langst(siffror);
     ritade.forEach(d => {
-      const x = bred ? Math.max(kolumn, d.hoger) : d.vanster, bredd = Math.floor(d.slut - x);
+      const x = !under ? Math.max(kolumn, d.hoger) : d.vanster, bredd = Math.floor(d.slut - x);
       if (bredd < 40) { d.el.remove(); d.el = null; return; }
       d.x = x;
       d.el.style.width = bredd + 'px';
@@ -1554,8 +1590,8 @@ function valjSprak(sprak) {
         if (d.p.getBoundingClientRect().bottom > e.getBoundingClientRect().bottom + 1) { satt(e, 'height', 'auto'); satt(e, 'max-height', 'none'); }
       }
     });
-    if (!bred) kvar.filter(d => d.pil).map(d => [d, mitt(d.pil.getBoundingClientRect()) - mitt(forstaRaden(d.p)) - d.snett])
-      .forEach(([d, av]) => satt(d.pil, 'margin-bottom', 15 + 2 * av + 'px'));
+    if (under) kvar.filter(d => d.pil).map(d => [d, mitt(d.pil.getBoundingClientRect()) - mitt(forstaRaden(d.p)) - d.snett])
+      .forEach(([d, av]) => satt(d.pil, 'margin-bottom', steg + 2 * av + 'px'));
     const fel = kvar.map(d => d.x - d.el.getBoundingClientRect().left);
     kvar.forEach((d, i) => {
       d.el.style.marginLeft = fel[i] + 'px';
@@ -1575,29 +1611,51 @@ function valjSprak(sprak) {
     const lada = kolumn.parentElement, ovriga = [...lada.children].filter(e => e !== kolumn && textRuta(e));
     const sist = egna(rad).filter(c => c !== ruta && textRuta(c)).pop(), varden = ovriga[ovriga.length - 1];
     const mitten = e => { const b = textRuta(e); return (b.left + b.right) / 2; };
-    const snett = () => Math.abs(mitten(varden) - mitten(sist));
-    if (ovriga.length && sist && /flex/.test(getComputedStyle(lada).display)) {
-      const fore = snett();
-      satt(kolumn, 'flex', '1 1 0px');
-      satt(kolumn, 'min-width', '0px');
-      if (snett() > fore + 1) aterstall([kolumn]);
+    if (ovriga.length > 1 && sist && /flex/.test(getComputedStyle(lada).display)) {
+      // Inget får växa eller krympa efter innehållet. Då går platsen att räkna ut exakt, och den blir
+      // likadan varje gång listan ritas om: värdena mitt under lagets resultat, etiketterna strax före.
+      const v = textRuta(varden), bredd = Math.ceil(v.right - v.left) + 16;
+      satt(lada, 'justify-content', 'flex-start');
+      [kolumn, ...ovriga].forEach(e => { satt(e, 'flex', '0 0 auto'); satt(e, 'min-width', '0px'); satt(e, 'box-sizing', 'border-box'); });
+      satt(varden, 'width', bredd + 'px');
+      satt(varden, 'padding-left', '0px');
+      satt(varden, 'padding-right', '0px');
+      satt(kolumn, 'width', '120px');
+      satt(kolumn, 'width', Math.max(20, kolumn.getBoundingClientRect().width + mitten(sist) - mitten(varden)) + 'px');
     }
-    const vanster = textRuta(p).left, kant = Math.min(Infinity, ...ovriga.map(e => textRuta(e).left)) - 10;
+    // Tjing centrerar namnen. Här börjar alla där lagnamnet börjar.
     namn.forEach(e => {
-      klippare(e, kolumn.parentElement).forEach(k => viktigt(k, 'overflow', 'visible'));
+      for (let a = e.parentElement; a && a !== lada; a = a.parentElement) {
+        const stil = getComputedStyle(a);
+        if (/flex/.test(stil.display)) satt(a, /column/.test(stil.flexDirection) ? 'align-items' : 'justify-content', 'flex-start');
+        satt(a, 'text-align', 'left');
+      }
+      klippare(e, lada).forEach(k => viktigt(k, 'overflow', 'visible'));
       viktigt(e, 'white-space', 'nowrap');
+      satt(e, 'text-align', 'left');
+    });
+    const vanster = textRuta(p).left, kant = Math.min(Infinity, ...ovriga.map(e => textRuta(e).left)) - 10;
+    // Samma textstorlek på alla i laget
+    for (const storlek of ['14px', '13px', '12px']) {
+      const langst = Math.max(...namn.map(e => { const b = textRuta(e); return b.right - b.left; }));
+      if (vanster + langst <= kant) break;
+      namn.forEach(e => satt(e, 'font-size', storlek));
+    }
+    namn.forEach(e => {
       const indrag = vanster - textRuta(e).left;
-      if (Math.abs(indrag) > 0.5 && Math.abs(indrag) < 60) satt(e, 'margin-left', parseFloat(getComputedStyle(e).marginLeft) + indrag + 'px');
-      for (const storlek of ['14px', '13px', '12px']) {
-        if (textRuta(e).right <= kant) break;
-        satt(e, 'font-size', storlek);
-      }
+      if (Math.abs(indrag) < 0.5) return;
+      const grund = parseFloat(getComputedStyle(e).marginLeft) || 0;
+      satt(e, 'margin-left', grund + indrag + 'px');
+      // Flyttas texten inte lika mycket som marginalen räknas det om efter det som faktiskt hände
+      const kvar = vanster - textRuta(e).left, del = 1 - kvar / indrag;
+      if (Math.abs(kvar) >= 0.5 && del > 0.1) satt(e, 'margin-left', grund + indrag / del + 'px');
+    });
+    namn.forEach(e => {
       // Ett extremt långt namn: då klipps det strax före etiketterna
-      if (textRuta(e).right > kant) {
-        satt(e, 'width', Math.floor(kant - vanster) + 'px');
-        satt(e, 'text-overflow', 'ellipsis');
-        viktigt(e, 'overflow', 'hidden');
-      }
+      if (textRuta(e).right <= kant) return;
+      satt(e, 'width', Math.floor(kant - vanster) + 'px');
+      satt(e, 'text-overflow', 'ellipsis');
+      viktigt(e, 'overflow', 'hidden');
     });
   }
 
@@ -1660,6 +1718,7 @@ function valjSprak(sprak) {
         const person = kvar.splice(i, 1)[0];
         const info = skapa('xk-info', 'xk-laginfo');
         const tal = uppgift('', ...rondRating([person], valet));
+        if (person.pdgaNumber) tal.append(skapa('span', 'xk-nr', '#' + person.pdgaNumber));
         info.append(tal);
         if (person.klubb) info.append(skapa('span', 'xk-klubb', person.klubb));
         info.title = person.klubb || '';
@@ -1685,6 +1744,7 @@ function valjSprak(sprak) {
       if (parseFloat(getComputedStyle(namn).fontSize) > 13) satt(namn, 'font-size', '13px');
       satt(namn, 'line-height', '15px');
     });
+    if (vaxer()) agare.forEach((namn, e) => { satt(namn, 'line-height', '13px'); e.style.height = '12px'; });
   }
 
   // ---------- Statistiken ----------
@@ -2700,7 +2760,7 @@ const AVSNITT = [
   ]],
   ['Rondresultat', [
     ['Rating vid namnet', 'rondRating'],
-    ['Klubb vid namnet', ['rondKlubb']]
+    ['Visa även', ['rondKlubb', 'rondNummer']]
   ]],
   ['Bara i lagtävlingar', [
     ['Namn', 'namn'],
@@ -2708,6 +2768,8 @@ const AVSNITT = [
     ['Lagsnitt i grupper (Groups)', ['gruppsnitt']]
   ]]
 ];
+// Kryssrutor som inte är kolumner men delar rad
+const EGNA = { rondKlubb: 'Klubb', rondNummer: 'PDGA-nummer' };
 const FORST = [['en', 'PDGA, annars Tjing'], ['tjing', 'Tjing, annars PDGA']];
 const DOLD = [['ingen', 'Visa inte']];
 const MENYER = {
@@ -2737,7 +2799,7 @@ function visaGrund(val) {
 }
 
 function kryssruta(id, namn, val) {
-  const k = KOLUMNER.find(x => x.id === id) || { namn };
+  const k = KOLUMNER.find(x => x.id === id) || { namn: EGNA[id] || namn, kort: EGNA[id] };
   const label = skapa('label'), ruta = skapa('input');
   ruta.type = 'checkbox';
   ruta.name = id;

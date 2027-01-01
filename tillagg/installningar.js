@@ -16,7 +16,7 @@ const AVSNITT = [
   ]],
   ['Rondresultat', [
     ['Rating vid namnet', 'rondRating'],
-    ['Klubb vid namnet', ['rondKlubb']]
+    ['Visa även', ['rondKlubb', 'rondNummer']]
   ]],
   ['Bara i lagtävlingar', [
     ['Namn', 'namn'],
@@ -24,6 +24,8 @@ const AVSNITT = [
     ['Lagsnitt i grupper (Groups)', ['gruppsnitt']]
   ]]
 ];
+// Kryssrutor som inte är kolumner men delar rad
+const EGNA = { rondKlubb: 'Klubb', rondNummer: 'PDGA-nummer' };
 const FORST = [['en', 'PDGA, annars Tjing'], ['tjing', 'Tjing, annars PDGA']];
 const DOLD = [['ingen', 'Visa inte']];
 const MENYER = {
@@ -53,7 +55,7 @@ function visaGrund(val) {
 }
 
 function kryssruta(id, namn, val) {
-  const k = KOLUMNER.find(x => x.id === id) || { namn };
+  const k = KOLUMNER.find(x => x.id === id) || { namn: EGNA[id] || namn, kort: EGNA[id] };
   const label = skapa('label'), ruta = skapa('input');
   ruta.type = 'checkbox';
   ruta.name = id;

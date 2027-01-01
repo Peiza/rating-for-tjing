@@ -43,7 +43,7 @@ const KOLUMNER = [
 
 const STANDARDVAL = {
   ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
-  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true
+  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: true
 };
 // Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
 // 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.
@@ -105,7 +105,8 @@ const ENGELSKA = {
   "Visa i grupper (Groups)": "Show in Groups",
   "Rondresultat": "Round results",
   "Rating vid namnet": "Rating next to name",
-  "Klubb vid namnet": "Club next to name",
+  "Visa även": "Also show",
+  "PDGA-nummer": "PDGA number",
   "PDGA och Tjing": "PDGA and Tjing",
   "Klubb": "Club",
   "Bara i lagtävlingar": "Team events only",

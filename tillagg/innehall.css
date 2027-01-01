@@ -117,11 +117,17 @@ xk-rond *, xk-info * { font-size: inherit !important; font-weight: 400 !importan
 xk-rond .xk-stjarna, xk-info .xk-stjarna { font-size: 1.4em !important; font-weight: 700 !important; line-height: 0 !important; }
 xk-rond.xk-vid { vertical-align: middle; margin-top: -4px; margin-bottom: -4px; }
 xk-rond.xk-nedan { vertical-align: -16px; }
+xk-rond .xk-nr { flex: none; min-width: var(--xk-nr, 0); }
+xk-rond, xk-rond *:not(.xk-stjarna) { font-family: var(--xk-typ, inherit) !important; }
 xk-rond .xk-del, .xk-laginfo .xk-del { display: inline-flex !important; align-items: center; height: 15px; flex: none; font-weight: 400; }
 xk-rond .xk-r, .xk-laginfo .xk-r { vertical-align: 0; margin: 0 3px 0 1px; }
 xk-rond .xk-romb, .xk-laginfo .xk-romb { margin: 0 2px 0 0; }
 xk-rond .xk-tal { min-width: var(--xk-tal, 0); text-align: left; color: #2f323c; }
 xk-rond .xk-klubb { flex: 1 1 56px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+xk-rond.xk-liten { height: 11px; font-size: 10px !important; line-height: 11px !important; column-gap: 8px; vertical-align: -12px; }
+xk-rond.xk-liten .xk-del { height: 11px; }
+xk-rond.xk-liten .xk-r { width: 8px; height: 8px; }
+xk-rond.xk-liten .xk-romb { width: 10px; height: 10px; }
 
 /* En rond: den utfällda rutan */
 xk-info { text-align: left; visibility: visible !important; opacity: 1 !important; }
