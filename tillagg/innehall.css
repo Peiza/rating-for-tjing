@@ -59,6 +59,12 @@
 .xk-ist .xk-tal { min-width: 0; }
 .xk-ist .xk-r { width: 10px; height: 10px; }
 .xk-ist .xk-romb { width: 12px; height: 12px; }
+.xk-ist .xk-klubb { flex: 1 1 90px; min-width: 0; height: 15px; overflow: hidden; text-overflow: ellipsis; }
+/* Med mus: rutan med båda ratingarna när man pekar på talet */
+@media (hover: hover) {
+  .xk-ist [title], .xk-under .xk-del[title] { pointer-events: auto; }
+  .xk-ist [title] { cursor: pointer; }
+}
 .xk-grupp.xk-lagrubrik .xk-tal { min-width: 0; }
 .xk-lagrubrik .xk-stjarna { width: auto; }
 .xk-flerrad { display: block !important; height: auto; white-space: normal; line-height: 20px !important; }
@@ -137,6 +143,10 @@ xk-rond.xk-liten { height: 11px; font-size: 10px !important; line-height: 11px !
 xk-rond.xk-liten .xk-del { height: 11px; }
 xk-rond.xk-liten .xk-r { width: 8px; height: 8px; }
 xk-rond.xk-liten .xk-romb { width: 10px; height: 10px; }
+xk-rond.xk-luftig { height: 13px; font-size: 11px !important; line-height: 13px !important; vertical-align: -15px; }
+xk-rond.xk-luftig .xk-del { height: 13px; }
+xk-rond.xk-luftig .xk-r { width: 9px; height: 9px; }
+xk-rond.xk-luftig .xk-romb { width: 11px; height: 11px; }
 
 /* En rond: den utfällda rutan */
 xk-info { text-align: left; visibility: visible !important; opacity: 1 !important; }

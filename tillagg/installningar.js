@@ -12,7 +12,7 @@ const AVSNITT = [
   ['Listor och grupper', [
     ['Rating i listor', 'listRating'],
     ['Skillnad (+/−)', ['skillnad', 'skillnadOmvand']],
-    ['Klubb (Standings, Players på mobil)', ['klubb']],
+    ['Klubb', ['klubb']],
     ['Rating i grupper (Groups)', 'grupper']
   ]],
   ['Rondresultat (en rond under Results)', [

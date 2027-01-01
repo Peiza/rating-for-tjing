@@ -395,8 +395,32 @@
     return [ikon(...R_IKON[sort]), tal];
   }
 
+  // Hovringsrutan med båda ratingarna. Behövs bara där en enda av dem visas.
+  const badaTal = p => `PDGA ${p.pdgaRating || '–'}, Tjing ${p.tjingRating || '–'}`;
+  const medNamn = personer => personer.filter(p => !p.okand).map(p => `${p.namn || '–'}: ${badaTal(p)}`).join('\n');
+  const tips = personer => (personer.length > 1 ? medNamn(personer) : personer.length && !personer[0].okand ? badaTal(personer[0]) : '');
+  let tjingVisar = null;   // ratingen i Tjings egen kolumn, när den syns
+  const badaSyns = kolumner => new Set([tjingVisar, ...kolumner.map(k => k.rating)].filter(Boolean)).size > 1;
+  // Visas bara Tjings egen kolumn får den samma ruta
+  function tipsa(cell, personer) {
+    const text = cell && !cell.title && tips(personer || []);
+    if (!text) return;
+    cell.title = text;
+    cell.dataset.xkTips = '';
+  }
+  const slappTips = () => document.querySelectorAll('[data-xk-tips]').forEach(e => { e.removeAttribute('title'); delete e.dataset.xkTips; });
+  // Talen under namnen tar emot musen för rutans skull. Klicket ska ändå nå det som ligger under.
+  document.addEventListener('click', e => {
+    const tal = e.isTrusted && e.target.closest?.('.xk-ist .xk-del, .xk-under .xk-del');
+    if (!tal || e.target.closest('a')) return;
+    const under = document.elementsFromPoint(e.clientX, e.clientY).find(x => !x.closest('.xk-ist, .xk-under'));
+    if (!under) return;
+    e.stopPropagation();
+    under.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY }));
+  }, true);
+
   function byggCeller(data, kolumner) {
-    const holder = skapa('xk-celler', 'xk-celler');
+    const holder = skapa('xk-celler', 'xk-celler'), bada = badaSyns(kolumner);
     kolumner.forEach(k => {
       const cell = skapa('div', 'xk-cell' + (k.lagsnitt ? ' xk-snitt' : k.blandad ? ' xk-blandad' : k.text ? ' xk-text' : ''));
       cell.style.width = k.bredd + 'px';
@@ -411,10 +435,8 @@
           cell.append(rad);
         });
       }
-      // Lag: visa vem som har vad när man håller musen över siffrorna
-      if (data?.personer.length > 1) {
-        cell.title = (k.lagsnitt ? snittRubrik(kolumnSnitt(k, data.personer)) + '\n' : '') + data.personer.filter(p => !p.okand).map(p => `${p.namn}: PDGA ${p.pdgaRating || '–'}, Tjing ${p.tjingRating || '–'}`).join('\n');
-      }
+      if (k.lagsnitt && data?.personer.length) cell.title = snittRubrik(kolumnSnitt(k, data.personer)) + '\n' + medNamn(data.personer);
+      else if (!k.text && !bada && data && !data.utanNamn && tips(data.personer)) cell.title = tips(data.personer);
       holder.append(cell);
     });
     return holder;
@@ -487,6 +509,9 @@
     klistrade.clear();
     flikar?.fasta?.forEach(el => el.style.setProperty('transition', 'none'));   // annars mäts de mitt i en glidning
     flikar = null;
+    hogstaLager = 1;
+    tjingVisar = null;
+    slappTips();
     try {
       ritaOm();
       if (tabeller) {
@@ -509,6 +534,7 @@
         flikar.block.style.setProperty('transition', 'transform .2s');
         flikar.fasta?.forEach(el => el.style.setProperty('transition', 'top .2s'));
       }
+      kortOverst();
     } catch (e) {
       console.warn('[Rating+ for Tjing]', e);
       rensa();
@@ -611,8 +637,11 @@
       if (visaNamn) ritaNamn(rader, tabell);
       if (tabell.dold) doljRating(rader, tabell);
       if (!tabell.bred && val.klubb) klubbrader(rader);
+      if (!tabell.dold && tabell.visar) tipsaKolumn(rader, r => [egna(r.rad)[tabell.bred ? tabell.rating : tabell.nasta]]);
       return;
     }
+    tjingVisar = tabell.bred && !tabell.dold ? tabell.visar : null;
+    if (tabell.bred && tjingVisar && !saknade.some(k => k.rating)) tipsaKolumn(rader, r => [egna(r.rad)[tabell.rating]]);
     const kolumner = saknade.map(k => (tabell.bred ? { ...k, bredd: rubrikBredd(k, tabell.huvud) } : k));
     if (sortering && (sortering.eventId !== sida.eventId || !kolumner.some(k => k.id === sortering.id))) sortering = null;
     aktuelltEvent = sida.eventId;
@@ -632,6 +661,8 @@
     }
     klubbrader(!tabell.bred && val.klubb ? rader : []);
   }
+
+  const tipsaKolumn = (rader, celler) => rader.forEach(r => { if (r.data && !r.data.utanNamn) celler(r).forEach(c => tipsa(c, r.data.personer)); });
 
   // Klubben med liten text under namnet, där det inte finns plats för en egen kolumn. Namnet flyttas
   // upp så att raden behåller sin höjd. Går inte det får raden växa. Gäller spelare, inte lag.
@@ -748,15 +779,17 @@
     }
     del.append(tal);
     till.append(del);
-    till.title = `PDGA ${p.pdgaRating || '–'}, Tjing ${p.tjingRating || '–'}`;
+    till.title = badaTal(p);
   }
 
   // Byter bara ut elementet om något har ändrats
-  function laggIKort(kort, nytt, nummer, fore = null) {
+  function laggIKort(kort, nytt, nummer, fore = null, lager = true) {
     nytt.dataset.nr = nummer;
     const el = kort.querySelector(`:scope > .xk-grupp[data-nr="${nummer}"]`);
     if (getComputedStyle(kort).position === 'static') satt(kort, 'position', 'relative');
-    satt(kort, 'isolation', 'isolate');   // ratingen hålls inne i kortet, annars lägger den sig över Register now
+    // Ratingen hålls inne i kortet, annars lägger den sig över Register now. Inte i statistiken:
+    // där öppnas Tjings spelarkort inne i raden och måste kunna lägga sig över raderna under.
+    if (lager) satt(kort, 'isolation', 'isolate');
     const utanStil = e => e.innerHTML.replace(/ style="[^"]*"/g, '');
     if (el && el.className === nytt.className && utanStil(el) === utanStil(nytt) && el.title === nytt.title) return el;
     el?.remove();
@@ -1270,6 +1303,7 @@
   // Raderna har position: relative för våra värden, och ritas då ovanpå Tjings menyer för rond
   // och klass när de fälls ner. Därför lyfts det som ligger före första tabellen, till och med flikarna och Shortcuts.
   // Det som står längre upp på sidan läggs överst, så att en meny täcker allt under sig.
+  let hogstaLager = 1;
   function lyftMenyer(start, fran = 1) {
     const flik = 'a[href*="/event/"]';
     let lager = fran, klar = false;   // rubrikraderna ligger på 1
@@ -1287,6 +1321,32 @@
         satt(s, 'z-index', String(++lager));
       }
     }
+    hogstaLager = Math.max(hogstaLager, lager);
+  }
+
+  // Tjings spelarkort öppnas inne i en rad och kan gå både neråt och uppåt. Våra lager får aldrig hamna över det.
+  const oppnaKort = rad => [...rad.querySelectorAll('div, section, aside')].filter(e => e.offsetHeight > 120 && e.offsetWidth > 120
+    && !/\bxk-/.test(e.className) && /absolute|fixed/.test(getComputedStyle(e).position));
+  function kortOverst() {
+    const rader = new Set([...document.querySelectorAll('.xk-grupp')].map(e => e.parentElement));
+    tabeller?.huvuden?.forEach(h => [...(h?.nextElementSibling?.children || [])].forEach(r => rader.add(r)));
+    const mal = Math.max(hogstaLager, flikar?.lager || 0) + 1;
+    const eget = s => s.transform !== 'none' || s.isolation === 'isolate' || (s.zIndex !== 'auto' && s.position !== 'static') || +s.opacity < 1;
+    rader.forEach(rad => {
+      if (!rad?.isConnected) return;
+      const kort = oppnaKort(rad)[0];
+      if (!kort) return;
+      const fast = [];
+      for (let e = kort.parentElement; e && e !== rad.parentElement; e = e.parentElement) if (eget(getComputedStyle(e))) fast.push(e);
+      if (!(+getComputedStyle(kort).zIndex >= mal)) fast.push(kort);
+      if (!fast.length) return;
+      // Även listan runt om, om vi har gett den ett lager
+      for (let e = rad.parentElement; e && e !== document.body; e = e.parentElement) if ('xk' in e.dataset && e.style.zIndex) fast.push(e);
+      fast.forEach(e => {
+        if (getComputedStyle(e).position === 'static') satt(e, 'position', 'relative');
+        satt(e, 'z-index', String(mal));
+      });
+    });
   }
 
   // Alla anmälda per namn, både lagens och spelarnas
@@ -1453,15 +1513,17 @@
       if (d.par) d.pil = null;
       d.snett = d.pil ? mitt(d.pil.getBoundingClientRect()) - mitt(namn) : 0;
     });
-    const liten = bred && under, langstNr = Math.max(0, ...delar.map(d => textbredd(pdgaNummer(d.personer), d.nasta, liten ? 10 : 12)));
+    const hojd = Math.min(...rader.map(r => {
+      const namn = textRuta(r.p), ut = r.p && egna(r.rad).map(c => c.getBoundingClientRect()).find(c => c.height && c.top >= namn.bottom - 1);
+      return (ut ? ut.top : r.rad.getBoundingClientRect().bottom) - r.rad.getBoundingClientRect().top;
+    }));
+    // I stora fönster är raden 36 px. Då får raden under namnet luft och lite större text.
+    const liten = bred && under, luftig = liten && hojd >= 33;
+    const langstNr = Math.max(0, ...delar.map(d => textbredd(pdgaNummer(d.personer), d.nasta, luftig ? 11 : liten ? 10 : 12)));
     if (bred && !under && prova) {
       const ratingar = { ingen: 0, bada: 2 }[val.rondRating] ?? 1;
       const allt = ratingar * 58 + (val.rondNummer && langstNr ? langstNr + 12 : 0) + (val.rondKlubb && delar.some(d => d.personer.some(x => x.klubb)) ? 100 : 0);
       // Raden är 28 px på Tjing. Är den lägre än så går det inte in två rader text.
-      const hojd = Math.min(...rader.map(r => {
-        const namn = textRuta(r.p), ut = r.p && egna(r.rad).map(c => c.getBoundingClientRect()).find(c => c.height && c.top >= namn.bottom - 1);
-        return (ut ? ut.top : r.rad.getBoundingClientRect().bottom) - r.rad.getBoundingClientRect().top;
-      }));
       if (hojd >= 26.5 && !delar.some(d => d.par) && delar.some(d => slut - d.hoger < allt)) {
         const fore = rader.map(r => r.rad.getBoundingClientRect().height);
         vidNamnen(rader, bred, true);
@@ -1472,10 +1534,10 @@
         return;
       }
     }
-    const steg = liten ? 11 : 15;
+    const steg = luftig ? 13 : liten ? 11 : 15;
     delar.forEach(d => {
       if (d.klippt && bred) return;
-      const el = d.el = skapa('xk-rond', under ? 'xk-nedan' + (liten ? ' xk-liten' : '') : 'xk-vid');
+      const el = d.el = skapa('xk-rond', under ? 'xk-nedan' + (liten ? ' xk-liten' : '') + (luftig ? ' xk-luftig' : '') : 'xk-vid');
       // Tjing har ett eget typsnitt för fet text. Samma som i kolumnen bredvid, alltså vanlig stil.
       el.style.setProperty('--xk-typ', getComputedStyle(textElement(d.nasta)).fontFamily);
       if (langstNr < 60) el.style.setProperty('--xk-nr', Math.ceil(langstNr) + 'px');
@@ -1487,12 +1549,13 @@
       if (val.rondNummer && nummer) el.append(skapa('span', 'xk-nr', nummer));
       if (val.rondKlubb && klubbar) el.append(skapa('span', 'xk-klubb', klubbar));
       if (!el.children.length) { d.el = null; return; }
-      el.title = d.personer.map(x => `${d.personer.length > 1 ? x.namn + ': ' : ''}PDGA ${x.pdgaRating || '–'}, Tjing ${x.tjingRating || '–'}${x.pdgaNumber ? ', #' + x.pdgaNumber : ''}${x.klubb ? ', ' + x.klubb : ''}`).join('\n');
+      const enda = !['bada', 'ingen'].includes(val.rondRating);
+      el.title = d.personer.map(x => [d.personer.length > 1 && x.namn, enda && badaTal(x), val.rondKlubb && x.klubb].filter(Boolean).join(', ')).join('\n');
       if (d.klippt) viktigt(d.p, 'white-space', 'normal');
       d.klippare.forEach(e => viktigt(e, 'overflow', 'visible'));
       // Pilen står kvar i höjd med namnet
       if (under && d.pil) satt(d.pil, 'margin-bottom', steg + 'px');
-      if (liten) satt(d.p, 'line-height', '14px');
+      if (liten) satt(d.p, 'line-height', luftig ? '19px' : '14px');
       d.p.append(el);
     });
     const ritade = delar.filter(d => d.el);
@@ -1701,6 +1764,7 @@
       const rating = uppgift('PDGA', String(ensam.pdgaNumber || '–'), ' • ');
       rating.append(skapa('span', 'xk-vad', 'Rating: '), varde(pdga, ensam));
       info.append(rating);
+      if (!medTjing(ensam)) rating.title = badaTal(ensam);
       if (medTjing(ensam)) info.append(uppgift('Tjing-rating', String(ensam.tjingRating || '–')));
       info.querySelector('.xk-uppgift').title = ensam.klubb || '';
       if (/flex/.test(getComputedStyle(lada).display)) {
@@ -1722,6 +1786,15 @@
         satt(e, 'align-self', 'stretch');
         if (/flex/.test(getComputedStyle(e.parentElement).display)) satt(e, 'flex-grow', '1');
       }
+      // I linje med placeringen ovanför, i stället för längst ut till vänster
+      const plats = bred && textRuta(egna(rad).find(c => !c.contains(p) && textRuta(c)) || rad);
+      if (plats) {
+        const indrag = Math.round(plats.left - textRuta(info).left);
+        if (indrag > 2 && indrag < 80) {
+          satt(lada, 'box-sizing', 'border-box');
+          satt(lada, 'padding-left', (parseFloat(getComputedStyle(lada).paddingLeft) || 0) + indrag + 'px');
+        }
+      }
       const inre = gra.getBoundingClientRect().right - Math.max(8, parseFloat(getComputedStyle(gra).paddingRight) || 0);
       info.style.maxWidth = Math.max(80, Math.floor(inre - info.getBoundingClientRect().left)) + 'px';
       lankarPaRad(lankar, gra, inre + 4);
@@ -1735,6 +1808,7 @@
       const kvar = [...data.alla];
       const uppgifter = person => {
         const tal = uppgift('', ...rondRating([person], valet));
+        if (valet !== 'bada') tal.title = badaTal(person);
         if (person.pdgaNumber) tal.append(skapa('span', 'xk-nr', '#' + person.pdgaNumber));
         return [tal, ...(person.klubb ? [skapa('span', 'xk-klubb', person.klubb)] : [])];
       };
@@ -1786,16 +1860,16 @@
     const stada = () => document.querySelectorAll('.xk-grupp').forEach(el => { if (!kvar.has(el)) el.remove(); });
     const lag = !!document.querySelector(`a[href*="/event/${eventId}/teams"]`);
     const valda = valdaKolumner().filter(k => !k.text);
-    if (!huvuden.length || !valda.length || (!lag && !document.querySelector(`a[href*="/event/${eventId}/players"]`))) { stada(); return; }
+    if (!huvuden.length || !(valda.length || val.klubb) || (!lag && !document.querySelector(`a[href*="/event/${eventId}/players"]`))) { stada(); return; }
     const post = farsk({ eventId, lag, status: 'ACCEPTED' });
     if (!post.rader) { stada(); return; }
 
-    svavande = [];
+    svavande = huvuden.flatMap(h => [...h.nextElementSibling.children]).flatMap(oppnaKort);
     const perNamn = efterNamn(post.rader), perRad = new Map();
     hittaNamn(perNamn).forEach((namn, el) => {
       const huvud = huvuden.find(h => h.nextElementSibling.contains(el));
       const rad = huvud && [...huvud.nextElementSibling.children].find(r => r.contains(el));
-      if (rad && textRuta(el)) perRad.set(rad, [...(perRad.get(rad) || []), { el, namn }]);
+      if (rad && textRuta(el) && !svavar(el)) perRad.set(rad, [...(perRad.get(rad) || []), { el, namn }]);
     });
     const rader = [...perRad].flatMap(([rad, traffar]) => {
       const { data, linjer } = koppla(rad, traffar, perNamn);
@@ -1809,14 +1883,23 @@
       const har = rader.filter(r => r.rad.parentElement === huvud.nextElementSibling);
       const snitt = har.length > 0 && har.every(r => r.snitt);
       const kolumner = valda.filter(k => !!k.lagsnitt === snitt);
-      if (!har.length || !kolumner.length) return;
+      const klubb = val.klubb && !snitt, bada = badaSyns(kolumner);
+      if (!har.length || !(kolumner.length || klubb)) return;
       har.filter(r => r.snitt === snitt).forEach(r => r.linjer.forEach((l, i) => {
         const nytt = skapa('xk-grupp', 'xk-grupp xk-ist');
-        kolumner.forEach(k => nytt.append(statsVarde(k, l.personer)));
         const p = l.personer;
-        nytt.title = (snitt ? snittRubrik(kolumnSnitt(kolumner[0], p)) + '\n' : '')
-          + p.map(x => `${snitt ? (x.namn || '–') + ': ' : ''}PDGA ${x.pdgaRating || '–'}, Tjing ${x.tjingRating || '–'}`).join('\n');
-        l.el = laggIKort(r.rad, nytt, i, egna(r.rad).pop());
+        kolumner.forEach(k => {
+          const del = statsVarde(k, p), text = snitt ? snittRubrik(kolumnSnitt(k, p)) + '\n' + medNamn(p) : bada ? '' : tips(p);
+          if (text) del.title = text;
+          nytt.append(del);
+        });
+        // Klubben sist. Ryms den inte efter ratingen får den en egen rad.
+        if (klubb && p[0].klubb) {
+          nytt.append(skapa('span', 'xk-klubb', p[0].klubb));
+          nytt.lastElementChild.title = p[0].klubb;
+        }
+        if (!nytt.children.length) return;
+        l.el = laggIKort(r.rad, nytt, i, egna(r.rad).pop(), false);
         kopieraText(l.namn, l.el);
         kvar.add(l.el);
       }));
@@ -1843,7 +1926,7 @@
     alla.forEach(l => {
       const b = textRuta(l.namn), nasta = egna(l.rad).slice(l.cell + 1).map(textRuta).filter(q => q && q.left > b.left).map(q => q.left);
       const plats = Math.min(l.rad.getBoundingClientRect().right, ...nasta) - 6 - b.left;
-      Object.assign(l.el.style, { height: 'auto', maxWidth: Math.floor(plats) + 'px' });
+      Object.assign(l.el.style, { height: 'auto', width: Math.floor(plats) + 'px' });
       l.hojd = Math.max(1, Math.round(l.el.getBoundingClientRect().height / 15)) * 15;
     });
     alla.forEach(({ namn, hojd }) => satt(namn, 'padding-bottom', parseFloat(getComputedStyle(namn).paddingBottom) + hojd + 'px'));
@@ -1902,6 +1985,11 @@
       if (langst) klubb.bredd = Math.ceil(Math.min(260, Math.max(90, langst + 24)));
       else kolumner.splice(kolumner.indexOf(klubb), 1);
     }
+    tjingVisar = doljs ? null : visar;
+    if (tjingVisar && !kolumner.some(k => k.rating)) grupper.filter(g => g.rating > 0).forEach(g => {
+      const x = textRuta(g.rubriker[g.rating]).right;
+      tipsaKolumn(g.rader, r => egna(r.rad).filter(c => { const b = textRuta(c); return b && Math.abs(b.right - x) < 24 && /^\d{3,4}$/.test(synligText(c)); }));
+    });
     sortering = null;   // i en resultatlista är det placeringen som gäller, så här går det inte att sortera
     const bort = (g, vilka) => g.lista.parentElement.querySelectorAll(vilka).forEach(e => e.remove());
 
@@ -1985,6 +2073,7 @@
   // Rating till höger om varje spelares namn. Säger nej om det inte får plats.
   function ritaBredvid(r, kolumner, bredd) {
     if (kolumner.length === 0) return false;
+    const bada = badaSyns(kolumner);
     if (getComputedStyle(r.rad).position === 'static') r.rad.style.position = 'relative';
     const nytt = skapa('xk-under', 'xk-under xk-bredvid');
     r.data.personer.forEach(p => {
@@ -1998,6 +2087,7 @@
           tal.append(varde(k, p));
           del.append(tal);
         }
+        if (!bada) del.title = badaTal(p);
         linje.append(del);
       });
       nytt.append(linje);
@@ -2045,11 +2135,13 @@
     const perSpelare = r.data?.utanNamn ? [] : kolumner.filter(k => !k.lagsnitt && !k.text), snittKol = kolumner.filter(k => k.lagsnitt);
     const klubbar = kolumner.some(k => k.text) ? [...new Set(personer.map(p => p.klubb).filter(Boolean))].join(' / ') : '';
     const nytt = skapa('xk-under', 'xk-under');
-    const rad = (namn, varden) => {
+    const bada = badaSyns(perSpelare);
+    const rad = (namn, varden, vilka = personer) => {
       const linje = skapa('div', 'xk-linje');
       if (namn) linje.append(skapa('span', 'xk-spelare', namn));
       varden.forEach(([k, v]) => {
         const del = skapa('span', 'xk-del');
+        if (!bada && tips(vilka)) del.title = tips(vilka);
         if (k.blandad) {
           del.append(...[v].flat());
           linje.append(del);
@@ -2068,12 +2160,13 @@
     const ett = (k, p) => (k.blandad && !p.okand ? blandadRating(k, p) : [varde(k, p)]);
     if (visaNamn && val.namn === 'bada' && r.linjer && !r.lagSyns && r.data.namn) rad(r.data.namn, []);
     if (bredvid) { /* redan på spelarens rad */ }
-    else if (r.data.lag && visaNamn && !r.linjer) personer.forEach(p => rad(p.namn || '–', perSpelare.map(k => [k, ett(k, p)])));
+    else if (r.data.lag && visaNamn && !r.linjer) personer.forEach(p => rad(p.namn || '–', perSpelare.map(k => [k, ett(k, p)]), [p]));
     else if (perSpelare.length) rad('', perSpelare.map(k => [k, personer.flatMap((p, i) => [...(i ? [' / '] : []), ...ett(k, p)])]));
     if (snittKol.length) {
       snittKol.forEach(k => {
         const linje = nytt.lastElementChild?.classList.contains('xk-snittlinje') ? nytt.lastElementChild : skapa('div', 'xk-linje xk-snittlinje');
         const del = skapa('span', 'xk-del', oversatt(k.rubrik) + ' ');
+        del.title = snittRubrik(kolumnSnitt(k, personer)) + '\n' + medNamn(personer);
         linje.append(snittDelar(kolumnSnitt(k, personer), del));
         nytt.append(linje);
       });

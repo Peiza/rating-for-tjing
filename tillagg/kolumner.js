@@ -125,7 +125,6 @@ const ENGELSKA = {
   "Listor och grupper": "Lists and groups",
   "Rating i listor": "Rating in lists",
   "Skillnad (+/−)": "Difference (+/−)",
-  "Klubb (Standings, Players på mobil)": "Club (Standings, Players on mobile)",
   "Rating i grupper (Groups)": "Rating in Groups",
   "Rondresultat (en rond under Results)": "Round results (one round under Results)",
   "Rating vid namnet": "Rating next to name",
