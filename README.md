@@ -8,7 +8,7 @@ I lagtävlingar visar Tjing antingen lagnamnet eller spelarna, beroende på vad 
 
 Inofficiellt webbläsartillägg, utan koppling till Tjing eller PDGA. Hette tidigare Rating for Tjing.
 
-**Installera:** [Chrome](https://chromewebstore.google.com/detail/rating-for-tjing-unoffici/bemgfpoibdokncaghpepgmmhnmbdgapk) · [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/rating-for-tjing-unoffic/mhmcilopbjkooaacnkfhjnmfeiklombo) · [iPhone och iPad](#iphone-och-ipad)
+**Installera:** [Chrome](https://chromewebstore.google.com/detail/rating-for-tjing-unoffici/bemgfpoibdokncaghpepgmmhnmbdgapk) · [Microsoft Edge](https://microsoftedge.microsoft.com/addons/detail/rating-for-tjing-unoffic/mhmcilopbjkooaacnkfhjnmfeiklombo) · [Android](#android) · [iPhone och iPad](#iphone-och-ipad)
 
 - Sortera spelar- och laglistor på rating, högst eller lägst först
 - Klicka på en PDGA-rating för att öppna spelarens sida på pdga.com
@@ -37,6 +37,15 @@ Inställningarna öppnas med R-knappen nere till höger på en tävlingssida.
 Ny version? Öppna skriptet i steg 3 igen och installera över den gamla.
 
 ![Två telefoner: rating och lagsnitt i Groups, och inställningarna som öppnas med R-knappen. Påhittade lag och spelare](docs/rating-iphone.png)
+
+## Android
+
+Fungerar i **Microsoft Edge** på Android. Det är den enda webbläsaren på Android som är testad.
+
+1. Öppna [tilläggets sida](https://microsoftedge.microsoft.com/addons/detail/rating-for-tjing-unoffic/mhmcilopbjkooaacnkfhjnmfeiklombo) i Edge på telefonen och installera. Edge kan varna för att tillägget inte är verifierat för mobilen.
+2. Öppna en tävling på tjing.se.
+
+Inställningarna: öppna Edges meny, välj **Tillägg** och tryck på **Rating+ for Tjing**, inte på "Hantera tillägg".
 
 ## Så ser det ut
 
@@ -68,7 +77,7 @@ I Firefox försvinner ett tillägg som installerats så här när webbläsaren s
 Tillägg som installerats för hand uppdateras inte av sig själva. Ladda ner den nya versionen, ersätt filerna i mappen och klicka på uppdateringspilen på tilläggssidan.
 
 ## Använda
-Öppna anmälda, väntelistan, resultatet, grupperna eller statistiken i en tävling på tjing.se. Klicka på en rubrik i spelar- eller laglistan för att sortera. Klicka på tilläggets ikon för att välja vad som visas och språk (svenska eller engelska).
+Öppna anmälda, väntelistan, resultatet, grupperna eller statistiken i en tävling på tjing.se. Klicka på en rubrik i spelar- eller laglistan för att sortera. På datorn klickar du på tilläggets ikon för att välja vad som visas och språk (svenska eller engelska).
 
 ## Integritet
 Tillägget skickar inget till utvecklaren. Läs [integritetspolicyn](https://peiza.github.io/rating-for-tjing/).
