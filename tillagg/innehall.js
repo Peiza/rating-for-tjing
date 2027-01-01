@@ -695,12 +695,25 @@
       if (ruta.height >= namn.bottom - namn.top + 20 && getComputedStyle(r.p).position === 'static') {
         satt(r.p, 'position', 'relative');
         satt(r.p, 'top', '-7px');
-        if (synsHel(r.p, r.rad)) topp -= 8;
-        else aterstall([r.p]);
+        // Tjings lådor runt namnet klipper det som flyttas upp. De får växa uppåt utan att något annat rör sig.
+        const lador = synsHel(r.p, r.rad, false) ? [] : klippare(r.p.parentElement, r.rad);
+        const lagen = () => [...egna(r.rad), ...r.rad.querySelectorAll('img, svg, p')].map(e => Math.round(e.getBoundingClientRect().top)).join();
+        const fore = lagen();
+        lador.forEach(e => {
+          const stil = getComputedStyle(e), upp = parseFloat(stil.paddingTop), ut = parseFloat(stil.marginTop), hojd = stil.boxSizing === 'border-box' ? e.getBoundingClientRect().height : 0;
+          satt(e, 'padding-top', upp + 8 + 'px');
+          satt(e, 'margin-top', ut - 8 + 'px');
+          if (hojd && e.getBoundingClientRect().height < hojd + 7) satt(e, 'height', hojd + 8 + 'px');
+        });
+        const sammaPlats = lagen().split(',').every((y, i) => Math.abs(y - fore.split(',')[i]) <= 1 || lador.includes(egna(r.rad)[i]));
+        if (sammaPlats && synsHel(r.p, r.rad, false)) topp -= 8;
+        else aterstall([r.p, ...lador]);
       }
+      if (egen) egen.style.bottom = '';
       if (topp + 16 > ruta.height) {
         satt(r.rad, 'box-sizing', 'border-box');
         const extra = Math.ceil(topp + 20 - ruta.height);
+        if (egen) egen.style.bottom = extra + 'px';   // ratingen står kvar i höjd med namnet
         satt(r.rad, 'padding-bottom', parseFloat(getComputedStyle(r.rad).paddingBottom) + extra + 'px');
         satt(r.rad, 'min-height', ruta.height + extra + 'px');
       }
@@ -775,7 +788,11 @@
   // På kort med lagets snitt följer spelarna samma val som snittet, så att siffrorna alltid
   // stämmer med varandra. Sätts i ritaGrupper.
   let gruppFoljd = ['pdga', 'tjing'];
+  // Till höger på kortet: PDGA-numret och ratingen, det som är valt av dem
+  const visaTillHoger = () => val.grupper !== 'ingen' || val.gruppNummer;
   function gruppRating(p, till) {
+    if (val.gruppNummer && p.pdgaNumber) till.append(skapa('span', 'xk-nr', '#' + p.pdgaNumber));
+    if (val.grupper === 'ingen') return;
     const sort = gruppFoljd.find(r => p[r + 'Rating']);
     const del = skapa('span', 'xk-del'), tal = skapa('span', 'xk-tal', sort ? null : '–');
     if (sort) {
@@ -916,7 +933,7 @@
       const rad = skapa('div', 'xk-lagrad'), tal = skapa('span', 'xk-lagtal');
       const spelare = skapa('span', 'xk-lagspelare', p.namn || '–');
       spelare.title = p.namn;
-      if (val.grupper !== 'ingen') gruppRating(p, tal);
+      gruppRating(p, tal);
       rad.append(spelare, tal);
       nytt.append(rad);
       if (gruppText(p)) {
@@ -966,10 +983,10 @@
     if (!s.efternamn.title) { s.efternamn.title = text; s.efternamn.dataset.xkTitel = ''; }
   }
 
-  // PDGA-nummer och klubb i grupperna. Egna val, oberoende av dem för listor och rondresultat.
-  const gruppText = p => [val.gruppNummer && p.pdgaNumber && '#' + p.pdgaNumber, val.gruppKlubb && p.klubb].filter(Boolean).join('\u2002');
+  // Klubben i grupperna har ett eget val, oberoende av det för listor och rondresultat.
+  const gruppText = p => (val.gruppKlubb && p.klubb) || '';
 
-  // De står på en egen rad under efternamnet. På kort med en spelare tas platsen av luften ovanför och
+  // Den står på en egen rad under efternamnet. På kort med en spelare tas platsen av luften ovanför och
   // under, så att kortet behåller sin höjd. Annars växer kortet.
   const KLUBBRAD = 15, MITTEN = 7;   // MITTEN = så långt ner klass och rating flyttas för att stå mitt för de tre raderna
   const flyttaNer = (el, px) => {
@@ -1074,7 +1091,7 @@
       if (plats(s)[0] === i) flyttaNer(s.klass, avstand[i] + MITTEN - tillNamnet(s));
     });
     const klubbrad = spelare.map((s, i) => klubbar[i] && klubbIKort(s, klubbar[i], plats(s).indexOf(i)));
-    if (visaRating) spelare.map((s, i) => {
+    if (visaTillHoger()) spelare.map((s, i) => {
       const nytt = skapa('xk-grupp', 'xk-grupp');
       gruppRating(personer[i], nytt);
       // Läggs i kortet: Tjing klipper bort det som sticker ut utanför namnet
@@ -1091,7 +1108,7 @@
       placeraUnderKlass(el, s.kort, s.klass, klubbar[i] ? { top: b.top + MITTEN, bottom: b.bottom - KLUBBRAD + MITTEN } : b);
     });
     extra.forEach(x => x.placera());
-    klubbrad.forEach((el, i) => { if (el) placeraKlubb(el, spelare[i], visaRating && spelare[i].kort.querySelector(`:scope > .xk-grupp[data-nr="${plats(spelare[i]).indexOf(i)}"]`)); });
+    klubbrad.forEach((el, i) => { if (el) placeraKlubb(el, spelare[i], spelare[i].kort.querySelector(`:scope > .xk-grupp[data-nr="${plats(spelare[i]).indexOf(i)}"]`)); });
     document.querySelectorAll('.xk-klubbrad').forEach(el => { if (!klubbrad.includes(el)) el.remove(); });
     lagkort.forEach(l => {
       const el = ritaGrupplag(l, 0);
@@ -1774,13 +1791,13 @@
   }
 
   // Syns hela texten, eller klipps den av någon låda runt om?
-  function synsHel(el, rot) {
+  function synsHel(el, rot, isidled = true) {
     const t = textRuta(el);
     if (!t) return false;
     for (let e = el; e && e !== rot; e = e.parentElement) {
       if (getComputedStyle(e).overflowX === 'visible' && getComputedStyle(e).overflowY === 'visible') continue;
       const b = e.getBoundingClientRect();
-      if (t.right > b.right + 1.5 || t.left < b.left - 1.5 || t.bottom > b.bottom + 3 || t.top < b.top - 3) return false;
+      if ((isidled && (t.right > b.right + 1.5 || t.left < b.left - 1.5)) || t.bottom > b.bottom + 3 || t.top < b.top - 3) return false;
     }
     return true;
   }
