@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.28.5
+// @version      1.28.6
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -1770,6 +1770,49 @@ function valjSprak(sprak) {
     if (plats() !== innan || Math.abs(efter.left - fore.left) > 1 || Math.abs(efter.width - fore.width - extra) > 1 || efter.height > fore.height + 1 || efter.bottom < Math.max(...etiketter().map(o => o.bottom)) - 2) aterstall([gra]);
   }
 
+  // Syns hela texten, eller klipps den av någon låda runt om?
+  function synsHel(el, rot) {
+    const t = textRuta(el);
+    if (!t) return false;
+    for (let e = el; e && e !== rot; e = e.parentElement) {
+      if (getComputedStyle(e).overflowX === 'visible' && getComputedStyle(e).overflowY === 'visible') continue;
+      const b = e.getBoundingClientRect();
+      if (t.right > b.right + 1.5 || t.left < b.left - 1.5 || t.bottom > b.bottom + 3 || t.top < b.top - 3) return false;
+    }
+    return true;
+  }
+
+  // Länkarna på en rad, om de ryms med lite mindre text. Tjings lådor runt dem är smala och klipper, så de
+  // får följa med i bredd. Syns inte alla länkar hela efteråt får de stå som Tjing hade dem.
+  function lankarPaRad(lankar, gra, kant) {
+    const delar = [...lankar.children], alla = [...lankar.querySelectorAll('*')];
+    const ryms = () => delar.every((e, i) => synsHel(e, gra) && textRuta(e).right <= kant &&
+      (!i || textRuta(e).left >= textRuta(delar[i - 1]).right - 1) && Math.abs(textRuta(e).top - textRuta(delar[0]).top) < 6);
+    const kedja = [];
+    for (let e = lankar; e !== gra && e; e = e.parentElement) kedja.push(e);
+    const egna = new Map([...kedja, ...alla].map(e => [e, e.getAttribute('style')]));
+    const angra = new Map([...egna.keys()].map(e => [e, original.has(e) ? { ...original.get(e) } : null]));
+    alla.forEach(e => satt(e, 'white-space', 'nowrap'));
+    if (!ryms()) {
+      kedja.forEach(e => {
+        satt(e, 'width', 'auto');
+        satt(e, 'max-width', 'none');
+        satt(e, 'min-width', '0px');
+        satt(e, 'align-self', 'stretch');
+        satt(e, 'flex-wrap', 'nowrap');
+      });
+      delar.forEach(e => { satt(e, 'flex', '0 0 auto'); satt(e, 'width', 'auto'); satt(e, 'max-width', 'none'); });
+      [...new Set(alla.flatMap(e => klippare(e, gra)))].forEach(e => viktigt(e, 'overflow', 'visible'));
+    }
+    if (!ryms()) alla.forEach(e => satt(e, 'font-size', '12px'));
+    if (ryms()) return;
+    egna.forEach((stil, e) => {
+      if (stil === null) e.removeAttribute('style'); else e.setAttribute('style', stil);
+      const minne = angra.get(e);
+      if (minne) original.set(e, minne); else { original.delete(e); delete e.dataset.xk; }
+    });
+  }
+
   // Den utfällda rutan. Tjing visar klubb, PDGA-nummer och rating bara på smal skärm, och för lag inte alls.
   function utfallt({ rad, p, data, linjer }, bred, fore) {
     const rutor = efterNamnet(rad, p);
@@ -1817,14 +1860,21 @@ function valjSprak(sprak) {
       while (gra !== rad && !farg(gra)) gra = gra.parentElement;
       if (gra === rad) gra = lada;
       else if (bred) breddaRutan(gra, rad, rutor);
+      // Lådorna mellan den grå rutan och texten följer med i bredd
+      for (let e = lada; bred && e !== gra && gra.contains(e); e = e.parentElement) {
+        satt(e, 'width', 'auto');
+        satt(e, 'max-width', 'none');
+        satt(e, 'align-self', 'stretch');
+        if (/flex/.test(getComputedStyle(e.parentElement).display)) satt(e, 'flex-grow', '1');
+      }
       const inre = gra.getBoundingClientRect().right - Math.max(8, parseFloat(getComputedStyle(gra).paddingRight) || 0);
       info.style.maxWidth = Math.max(80, Math.floor(inre - info.getBoundingClientRect().left)) + 'px';
-      // Länkarna på en rad, om de ryms med lite mindre text
-      const kant = inre + 4, lankdelar = [...lankar.querySelectorAll('*')];
-      const ryms = () => lankdelar.every(e => (textRuta(e)?.right || 0) <= kant);
-      lankdelar.forEach(e => satt(e, 'white-space', 'nowrap'));
-      if (!ryms()) lankdelar.forEach(e => satt(e, 'font-size', '12px'));
-      if (!ryms()) aterstall(lankdelar.filter(e => 'xk' in e.dataset));
+      lankarPaRad(lankar, gra, inre + 4);
+      // Länkarna är viktigare än bredden: skulle någon ändå inte synas får rutan vara som Tjing gjorde den
+      if (![...lankar.children].every(e => synsHel(e, rad))) {
+        aterstall([gra, ...gra.querySelectorAll('[data-xk]')].filter(e => 'xk' in e.dataset));
+        info.style.maxWidth = '100%';
+      }
     } else {
       // Lag: under varje spelares namn
       const kvar = [...data.alla];
