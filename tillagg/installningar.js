@@ -11,8 +11,8 @@ const AVSNITT = [
   ]],
   ['Listor och grupper', [
     ['Rating i listor', 'listRating'],
+    ['Visa även', ['klubb', 'listNummer']],
     ['Skillnad (+/−)', ['skillnad', 'skillnadOmvand']],
-    ['Klubb', ['klubb']],
     ['Rating i grupper (Groups)', 'grupper']
   ]],
   ['Rondresultat (en rond under Results)', [
@@ -26,7 +26,7 @@ const AVSNITT = [
   ]]
 ];
 // Kryssrutor som inte är kolumner men delar rad
-const EGNA = { rondKlubb: 'Klubb', rondNummer: 'PDGA-nummer' };
+const EGNA = { rondKlubb: 'Klubb', rondNummer: 'PDGA-nummer', listNummer: 'PDGA-nummer' };
 const FORST = [['en', 'PDGA, annars Tjing'], ['tjing', 'Tjing, annars PDGA']];
 const DOLD = [['ingen', 'Visa inte']];
 const ALLA = [...FORST, ['bada', 'PDGA och Tjing'], ['baraPdga', 'Bara PDGA'], ['baraTjing', 'Bara Tjing'], ...DOLD];

@@ -50,14 +50,14 @@ const KOLUMNER = [
   snittKolumn('snittPdga', 'Lagets snitt, PDGA-rating', 'pdga', ['pdga']),
   snittKolumn('snittTjing', 'Lagets snitt, Tjing-rating', 'tjing', ['tjing']),
   // Text i stället för tal. Under Results en egen kolumn, i den smala spelarlistan en rad under namnet.
-  { id: 'klubb', namn: 'Klubb', rubrik: 'Klubb', bredd: 180, standard: true, text: true,
+  { id: 'klubb', namn: 'Klubb', kort: 'Klubb', rubrik: 'Klubb', bredd: 180, standard: true, text: true,
     tal: p => p.klubb || null,
     visa: String }
 ];
 
 const STANDARDVAL = {
   ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
-  sprak: 'auto', namn: '', spelarnamn: true, listRating: '', listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: true
+  sprak: 'auto', namn: '', spelarnamn: true, listRating: '', listNummer: false, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: true
 };
 // Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
 // 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.

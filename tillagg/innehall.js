@@ -636,7 +636,7 @@
       rensa();
       if (visaNamn) ritaNamn(rader, tabell);
       if (tabell.dold) doljRating(rader, tabell);
-      if (!tabell.bred && val.klubb) klubbrader(rader);
+      if (!tabell.bred) klubbrader(rader);
       if (!tabell.dold && tabell.visar) tipsaKolumn(rader, r => [egna(r.rad)[tabell.bred ? tabell.rating : tabell.nasta]]);
       return;
     }
@@ -659,23 +659,28 @@
       document.querySelectorAll('.xk-rubriker').forEach(e => e.remove());
       bladdra(rader, tabell, kolumner);
     }
-    klubbrader(!tabell.bred && val.klubb ? rader : []);
+    klubbrader(tabell.bred ? [] : rader);
   }
 
   const tipsaKolumn = (rader, celler) => rader.forEach(r => { if (r.data && !r.data.utanNamn) celler(r).forEach(c => tipsa(c, r.data.personer)); });
 
-  // Klubben med liten text under namnet, där det inte finns plats för en egen kolumn. Namnet flyttas
+  // PDGA-numret, om det är valt och Tjing inte redan visar det på raden
+  const egetNummer = (rad, personer) => (val.listNummer && !egna(rad).some(c => personer.some(p => p.pdgaNumber && synligText(c) === String(p.pdgaNumber))) ? pdgaNummer(personer) : '');
+
+  // PDGA-numret och klubben med liten text under namnet, där det inte finns plats för en egen kolumn. Namnet flyttas
   // upp så att raden behåller sin höjd. Går inte det får raden växa. Gäller spelare, inte lag.
   function klubbrader(rader) {
     const kvar = new Set();
     rader.forEach(r => {
-      const klubb = !r.data?.lag && r.data?.personer[0]?.klubb;
-      const namn = klubb && r.p && textRuta(r.p);
-      if (!namn || egna(r.rad).some(c => synligText(c) === klubb)) return;
+      const person = !r.data?.lag && r.data?.personer[0], namn = person && r.p && textRuta(r.p);
+      if (!namn) return;
+      const klubb = val.klubb && person.klubb && !egna(r.rad).some(c => synligText(c) === person.klubb) ? person.klubb : '';
+      const text = [egetNummer(r.rad, [person]), klubb].filter(Boolean).join('\u2002');
+      if (!text) return;
       let el = r.rad.querySelector(':scope > .xk-klubbrad');
-      if (!el || el.textContent !== klubb) {
+      if (!el || el.textContent !== text) {
         el?.remove();
-        el = skapa('xk-klubbrad', 'xk-klubbrad', klubb);
+        el = skapa('xk-klubbrad', 'xk-klubbrad', text);
         el.title = klubb;
         r.rad.insertBefore(el, egna(r.rad).pop());
       }
@@ -1860,7 +1865,7 @@
     const stada = () => document.querySelectorAll('.xk-grupp').forEach(el => { if (!kvar.has(el)) el.remove(); });
     const lag = !!document.querySelector(`a[href*="/event/${eventId}/teams"]`);
     const valda = valdaKolumner().filter(k => !k.text);
-    if (!huvuden.length || !(valda.length || val.klubb) || (!lag && !document.querySelector(`a[href*="/event/${eventId}/players"]`))) { stada(); return; }
+    if (!huvuden.length || !(valda.length || val.klubb || val.listNummer) || (!lag && !document.querySelector(`a[href*="/event/${eventId}/players"]`))) { stada(); return; }
     const post = farsk({ eventId, lag, status: 'ACCEPTED' });
     if (!post.rader) { stada(); return; }
 
@@ -1884,7 +1889,7 @@
       const snitt = har.length > 0 && har.every(r => r.snitt);
       const kolumner = valda.filter(k => !!k.lagsnitt === snitt);
       const klubb = val.klubb && !snitt, bada = badaSyns(kolumner);
-      if (!har.length || !(kolumner.length || klubb)) return;
+      if (!har.length || (snitt && !kolumner.length)) return;
       har.filter(r => r.snitt === snitt).forEach(r => r.linjer.forEach((l, i) => {
         const nytt = skapa('xk-grupp', 'xk-grupp xk-ist');
         const p = l.personer;
@@ -1893,6 +1898,8 @@
           if (text) del.title = text;
           nytt.append(del);
         });
+        const nummer = snitt ? '' : egetNummer(r.rad, p);
+        if (nummer) nytt.append(skapa('span', 'xk-nr', nummer));
         // Klubben sist. Ryms den inte efter ratingen får den en egen rad.
         if (klubb && p[0].klubb) {
           nytt.append(skapa('span', 'xk-klubb', p[0].klubb));
@@ -2026,7 +2033,8 @@
       return;
     }
 
-    if (kolumner.length === 0) { grupper.forEach(g => bort(g, '.xk-under, .xk-celler, .xk-rubriker')); doljHar(); return; }
+    const baraNummer = !utanNamn && rader.some(r => r.data && egetNummer(r.rad, r.data.personer));
+    if (kolumner.length === 0 && !baraNummer) { grupper.forEach(g => bort(g, '.xk-under, .xk-celler, .xk-rubriker')); doljHar(); return; }
     aterstall();
     grupper.forEach(g => {
       bort(g, '.xk-namnlista, .xk-lagnamn, .xk-celler, .xk-rubriker');
@@ -2172,10 +2180,12 @@
       });
     }
 
-    // Klubben sist på raden. Har den för lite plats där får den en egen rad.
-    if (klubbar) {
+    // Numret och klubben sist på raden. Har de för lite plats där får de en egen rad.
+    const nummer = r.data?.utanNamn ? '' : egetNummer(r.rad, personer);
+    if (klubbar || nummer) {
       if (r.data.lag || !nytt.lastElementChild) rad('', []);
-      nytt.lastElementChild.append(skapa('span', 'xk-klubb', klubbar));
+      if (nummer) nytt.lastElementChild.append(skapa('span', 'xk-nr', nummer));
+      if (klubbar) nytt.lastElementChild.append(skapa('span', 'xk-klubb', klubbar));
     }
 
     // Bara spelarna: snittet tar lagnamnets plats. Spelarna får inte stå där, eftersom

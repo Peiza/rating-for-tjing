@@ -59,6 +59,8 @@
 .xk-ist .xk-tal { min-width: 0; }
 .xk-ist .xk-r { width: 10px; height: 10px; }
 .xk-ist .xk-romb { width: 12px; height: 12px; }
+.xk-ist .xk-nr { flex: none; height: 15px; }
+.xk-linje .xk-nr { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .xk-ist .xk-klubb { flex: 1 1 90px; min-width: 0; height: 15px; overflow: hidden; text-overflow: ellipsis; }
 /* Med mus: rutan med båda ratingarna när man pekar på talet */
 @media (hover: hover) {
