@@ -694,6 +694,7 @@
     nytt.dataset.nr = nummer;
     const el = kort.querySelector(`:scope > .xk-grupp[data-nr="${nummer}"]`);
     if (getComputedStyle(kort).position === 'static') satt(kort, 'position', 'relative');
+    satt(kort, 'isolation', 'isolate');   // ratingen hålls inne i kortet, annars lägger den sig över Register now
     const utanStil = e => e.innerHTML.replace(/ style="[^"]*"/g, '');
     if (el && el.className === nytt.className && utanStil(el) === utanStil(nytt) && el.title === nytt.title) return el;
     el?.remove();
@@ -988,14 +989,23 @@
   }
 
   // Läget står i en variabel på html, som vi inte bevakar, så att skrollning inte ritar om listan
-  let topp = '', dikt = null, foljer = 0, foljTill = 0;
+  let topp = '', dikt = null, lage = null, foljer = 0, foljTill = 0;
 
   // Rubrikraden har rundade hörn, och där skulle listan bakom synas när den sitter fast
+  // Bara raden som sitter fast lyfts, annars kan en rad längre ner lägga sig över Register now.
   function rakaHorn() {
-    const byt = [...klistrade].filter(h => (dikt !== null && Math.abs(h.getBoundingClientRect().top - dikt) < 1) !== !!h.style.getPropertyValue('--xk-horn'));
+    const byt = [];
+    klistrade.forEach(h => {
+      const topp = h.getBoundingClientRect().top;
+      const vill = {
+        '--xk-horn': dikt !== null && Math.abs(topp - dikt) < 1 ? '0px' : '',
+        '--xk-lyft': lage && topp < lage.kant + 2 ? String(lage.lager) : ''
+      };
+      Object.entries(vill).forEach(([namn, varde]) => { if (h.style.getPropertyValue(namn) !== varde) byt.push([h, namn, varde]); });
+    });
     if (!byt.length) return;
     if (observator.takeRecords().length && !ritar) planera();
-    byt.forEach(h => (h.style.getPropertyValue('--xk-horn') ? h.style.removeProperty('--xk-horn') : h.style.setProperty('--xk-horn', '0px')));
+    byt.forEach(([h, namn, varde]) => (varde ? h.style.setProperty(namn, varde) : h.style.removeProperty(namn)));
     observator.takeRecords();   // vår egen ändring
   }
 
@@ -1021,10 +1031,10 @@
     slappOvriga();
     const { kant, lager, tat } = menyhojd();
     dikt = tat ? kant : null;
+    lage = { kant, lager };
     if (`${kant} ${lager}` === topp) return false;
     topp = `${kant} ${lager}`;
     document.documentElement.style.setProperty('--xk-topp', kant + 'px');
-    document.documentElement.style.setProperty('--xk-lager', lager);
     return true;
   }
 
@@ -1185,7 +1195,7 @@
       klippta.forEach(el => satt(el, 'overflow', 'clip'));
       satt(huvud, 'position', 'sticky');
       satt(huvud, 'top', 'var(--xk-topp, 0px)');
-      satt(huvud, 'z-index', 'var(--xk-lager, 1)');
+      satt(huvud, 'z-index', 'var(--xk-lyft, auto)');
       ['border-top-left-radius', 'border-top-right-radius'].forEach(horn => satt(huvud, horn, `var(--xk-horn, ${getComputedStyle(huvud).getPropertyValue(horn)})`));
       klistrade.add(huvud);
     });

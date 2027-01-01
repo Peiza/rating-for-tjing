@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.27.12
+// @version      1.27.13
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -887,6 +887,7 @@ function valjSprak(sprak) {
     nytt.dataset.nr = nummer;
     const el = kort.querySelector(`:scope > .xk-grupp[data-nr="${nummer}"]`);
     if (getComputedStyle(kort).position === 'static') satt(kort, 'position', 'relative');
+    satt(kort, 'isolation', 'isolate');   // ratingen hålls inne i kortet, annars lägger den sig över Register now
     const utanStil = e => e.innerHTML.replace(/ style="[^"]*"/g, '');
     if (el && el.className === nytt.className && utanStil(el) === utanStil(nytt) && el.title === nytt.title) return el;
     el?.remove();
@@ -1181,14 +1182,23 @@ function valjSprak(sprak) {
   }
 
   // Läget står i en variabel på html, som vi inte bevakar, så att skrollning inte ritar om listan
-  let topp = '', dikt = null, foljer = 0, foljTill = 0;
+  let topp = '', dikt = null, lage = null, foljer = 0, foljTill = 0;
 
   // Rubrikraden har rundade hörn, och där skulle listan bakom synas när den sitter fast
+  // Bara raden som sitter fast lyfts, annars kan en rad längre ner lägga sig över Register now.
   function rakaHorn() {
-    const byt = [...klistrade].filter(h => (dikt !== null && Math.abs(h.getBoundingClientRect().top - dikt) < 1) !== !!h.style.getPropertyValue('--xk-horn'));
+    const byt = [];
+    klistrade.forEach(h => {
+      const topp = h.getBoundingClientRect().top;
+      const vill = {
+        '--xk-horn': dikt !== null && Math.abs(topp - dikt) < 1 ? '0px' : '',
+        '--xk-lyft': lage && topp < lage.kant + 2 ? String(lage.lager) : ''
+      };
+      Object.entries(vill).forEach(([namn, varde]) => { if (h.style.getPropertyValue(namn) !== varde) byt.push([h, namn, varde]); });
+    });
     if (!byt.length) return;
     if (observator.takeRecords().length && !ritar) planera();
-    byt.forEach(h => (h.style.getPropertyValue('--xk-horn') ? h.style.removeProperty('--xk-horn') : h.style.setProperty('--xk-horn', '0px')));
+    byt.forEach(([h, namn, varde]) => (varde ? h.style.setProperty(namn, varde) : h.style.removeProperty(namn)));
     observator.takeRecords();   // vår egen ändring
   }
 
@@ -1214,10 +1224,10 @@ function valjSprak(sprak) {
     slappOvriga();
     const { kant, lager, tat } = menyhojd();
     dikt = tat ? kant : null;
+    lage = { kant, lager };
     if (`${kant} ${lager}` === topp) return false;
     topp = `${kant} ${lager}`;
     document.documentElement.style.setProperty('--xk-topp', kant + 'px');
-    document.documentElement.style.setProperty('--xk-lager', lager);
     return true;
   }
 
@@ -1378,7 +1388,7 @@ function valjSprak(sprak) {
       klippta.forEach(el => satt(el, 'overflow', 'clip'));
       satt(huvud, 'position', 'sticky');
       satt(huvud, 'top', 'var(--xk-topp, 0px)');
-      satt(huvud, 'z-index', 'var(--xk-lager, 1)');
+      satt(huvud, 'z-index', 'var(--xk-lyft, auto)');
       ['border-top-left-radius', 'border-top-right-radius'].forEach(horn => satt(huvud, horn, `var(--xk-horn, ${getComputedStyle(huvud).getPropertyValue(horn)})`));
       klistrade.add(huvud);
     });
@@ -2353,13 +2363,14 @@ function valjSprak(sprak) {
 })();
 
 
-// ---------- Inställningarna ----------
+// Inställningarna i sidan: en knapp och en ruta nerifrån. Används av userscriptet och av
+// tillägget på mobilen, där webbläsarna gömmer tilläggets egen ruta.
 
 // En knapp nere till höger på tävlingssidorna. Allt ligger i en egen skuggrot, så att
 // Tjings stilar inte påverkar rutan och rutan inte påverkar Tjing.
 const vard = document.createElement('xk-installningar');
 const rot = vard.attachShadow({ mode: 'open' });
-rot.innerHTML = `<style>${"\n  :host { color-scheme: light dark; }\n  .ruta { font: 14px/1.35 system-ui, sans-serif; margin: 0; padding: 12px 14px; min-width: 352px; max-width: 420px; }\n  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }\n  h1 { font-size: 16px; margin: 0; }\n  h2 { font-size: 13px; margin: 9px 0 0; padding-top: 9px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }\n  .rad { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 12px; min-height: 31px; }\n  .rad > :first-child { margin-right: auto; }\n  .rad:first-child { margin-top: 9px; padding-top: 5px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }\n  label { display: flex; align-items: center; gap: 6px; padding: 5px 0; cursor: pointer; }\n  .sprak { font-size: 13px; padding: 0; }\n  input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: #0f766e; }\n  select { font: inherit; font-size: 13px; padding: 2px 4px; }\n  .intro { margin: 0 0 4px; font-size: 13px; opacity: .75; }\n  .grund { font-size: 13px; opacity: .75; }\n  .fot { margin: 5px 0 0; font-size: 12px; opacity: .75; }\n  .stod { display: flex; align-items: center; gap: 8px; margin: 9px 0; padding: 8px 0; font-size: 13px; border: solid color-mix(in srgb, currentColor 15%, transparent); border-width: 1px 0; }\n  .stod svg { width: 18px; height: 18px; flex: none; }\n  a { color: #0f766e; }\n  @media (prefers-color-scheme: dark) { a { color: #5eead4; } }\n"}
+const mall = new DOMParser().parseFromString(`<style>${"\n  :host { color-scheme: light dark; }\n  .ruta { font: 14px/1.35 system-ui, sans-serif; margin: 0; padding: 12px 14px; min-width: 352px; max-width: 420px; }\n  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }\n  h1 { font-size: 16px; margin: 0; }\n  h2 { font-size: 13px; margin: 9px 0 0; padding-top: 9px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }\n  .rad { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 12px; min-height: 31px; }\n  .rad > :first-child { margin-right: auto; }\n  .rad:first-child { margin-top: 9px; padding-top: 5px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }\n  label { display: flex; align-items: center; gap: 6px; padding: 5px 0; cursor: pointer; }\n  .sprak { font-size: 13px; padding: 0; }\n  input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: #0f766e; }\n  select { font: inherit; font-size: 13px; padding: 2px 4px; }\n  .intro { margin: 0 0 4px; font-size: 13px; opacity: .75; }\n  .grund { font-size: 13px; opacity: .75; }\n  .fot { margin: 5px 0 0; font-size: 12px; opacity: .75; }\n  .stod { display: flex; align-items: center; gap: 8px; margin: 9px 0; padding: 8px 0; font-size: 13px; border: solid color-mix(in srgb, currentColor 15%, transparent); border-width: 1px 0; }\n  .stod svg { width: 18px; height: 18px; flex: none; }\n  a { color: #0f766e; }\n  @media (prefers-color-scheme: dark) { a { color: #5eead4; } }\n"}
   :host { all: initial; color-scheme: light dark; }
   [hidden] { display: none !important; }
   .knapp { position: fixed; z-index: 40; right: calc(12px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #00628f; color: #fff; font: 800 21px/44px system-ui, sans-serif; text-align: center; box-shadow: 0 2px 10px rgb(0 0 0 / 30%); opacity: .85; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -2373,7 +2384,8 @@ rot.innerHTML = `<style>${"\n  :host { color-scheme: light dark; }\n  .ruta { fo
   .klar { display: block; width: 100%; min-height: 46px; margin-top: 14px; border: 0; border-radius: 10px; background: #00628f; color: #fff; font: 600 16px system-ui, sans-serif; cursor: pointer; }
 </style>
 <button class="knapp" type="button" hidden>R</button>
-<div class="bak" hidden><div class="ruta" role="dialog" aria-modal="true">${"<header>\n  <h1 data-text>Inställningar<\/h1>\n  <label class=\"sprak\"><span data-text>Språk<\/span> <select id=\"sprak\" data-etikett=\"Språk\">\n    <option value=\"auto\" data-text>Automatiskt<\/option>\n    <option value=\"sv\" lang=\"sv\">Svenska<\/option>\n    <option value=\"en\" lang=\"en\">English<\/option>\n  <\/select><\/label>\n<\/header>\n<p class=\"intro\" data-text>Listor är Players, Teams, Results och Stats på tjing.se. Ändringar syns direkt.<\/p>\n<form id=\"val\"><\/form>\n<p class=\"fot\" data-text>* efter ett snitt: någon i laget saknar rating.<\/p>\n<p class=\"fot\" data-text>R i en stjärna: snitt av både PDGA och Tjing.<\/p>\n<p class=\"stod\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 11h1.5a2.5 2.5 0 0 1 0 5H16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M8 3.5c-.8 1 .8 1.8 0 3M12 3.5c-.8 1 .8 1.8 0 3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><\/svg><span><span data-text>Gillar du tillägget?<\/span> <a href=\"https://ko-fi.com/peiza\" target=\"_blank\" rel=\"noopener noreferrer\" data-text>Bjud mig på en kaffe<\/a><\/span><\/p>\n<p class=\"fot\" data-text>Inofficiellt tillägg, utan koppling till Tjing.<\/p>"}<button class="klar" type="button"></button></div></div>`;
+<div class="bak" hidden><div class="ruta" role="dialog" aria-modal="true">${"<header>\n  <h1 data-text>Inställningar<\/h1>\n  <label class=\"sprak\"><span data-text>Språk<\/span> <select id=\"sprak\" data-etikett=\"Språk\">\n    <option value=\"auto\" data-text>Automatiskt<\/option>\n    <option value=\"sv\" lang=\"sv\">Svenska<\/option>\n    <option value=\"en\" lang=\"en\">English<\/option>\n  <\/select><\/label>\n<\/header>\n<p class=\"intro\" data-text>Listor är Players, Teams, Results och Stats på tjing.se. Ändringar syns direkt.<\/p>\n<form id=\"val\"><\/form>\n<p class=\"fot\" data-text>* efter ett snitt: någon i laget saknar rating.<\/p>\n<p class=\"fot\" data-text>R i en stjärna: snitt av både PDGA och Tjing.<\/p>\n<p class=\"stod\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 11h1.5a2.5 2.5 0 0 1 0 5H16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M8 3.5c-.8 1 .8 1.8 0 3M12 3.5c-.8 1 .8 1.8 0 3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><\/svg><span><span data-text>Gillar du tillägget?<\/span> <a href=\"https://ko-fi.com/peiza\" target=\"_blank\" rel=\"noopener noreferrer\" data-text>Bjud mig på en kaffe<\/a><\/span><\/p>\n<p class=\"fot\" data-text>Inofficiellt tillägg, utan koppling till Tjing.<\/p>"}<button class="klar" type="button"></button></div></div>`, 'text/html');
+rot.append(...mall.head.childNodes, ...mall.body.childNodes);
 document.documentElement.append(vard);
 
 const knapp = rot.querySelector('.knapp'), bak = rot.querySelector('.bak'), ruta = rot.querySelector('.ruta'), klar = rot.querySelector('.klar');
@@ -2391,7 +2403,7 @@ const sprakText = () => {
 knapp.addEventListener('click', () => { sprakText(); oppna(true); });
 klar.addEventListener('click', () => oppna(false));
 bak.addEventListener('click', e => { if (e.target === bak) oppna(false); });
-lyssnare.push(() => setTimeout(sprakText));
+chrome.storage.onChanged.addListener(() => setTimeout(sprakText));
 
 // Tjing byter sida utan att ladda om
 const visaKnapp = () => {
@@ -2534,4 +2546,5 @@ las();
   createElement: typ => window.document.createElement(typ),
   documentElement: ruta
 });
+
 })();
