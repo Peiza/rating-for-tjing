@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.33.3
+// @version      1.34.0
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -123,7 +123,7 @@ const KOLUMNER = [
 
 const STANDARDVAL = {
   ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
-  sprak: 'auto', namn: '', spelarnamn: true, listRating: '', listNummer: false, listsnitt: '', grupper: 'en', gruppsnitt: true, gruppKlubb: true, gruppNummer: false, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: true
+  sprak: 'auto', namn: '', spelarnamn: true, listRating: '', listNummer: false, listsnitt: '', grupper: 'en', gruppsnitt: true, gruppKlubb: true, gruppNummer: false, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: false
 };
 // Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
 // 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.
@@ -143,9 +143,10 @@ function tolkaVal(val) {
   if (!(val.rondRating in LISTRATING)) val.rondRating = 'en';
   if (!['bada', 'spelare', 'tjing'].includes(val.namn)) val.namn = val.spelarnamn ? 'bada' : 'tjing';
   if (!(val.listsnitt in LISTSNITT)) val.listsnitt = 'en';
-  // Ratingen i listor var två kryssrutor, PDGA och Tjing, till och med 1.28
+  // Ratingen i listor var två kryssrutor, PDGA och Tjing, till och med 1.28. Båda på var standard då.
+  // Nu är det PDGA, annars Tjing, så det får den som aldrig har ändrat något.
   if (!(val.listRating in LISTRATING)) {
-    val.listRating = val.pdgaRating ? (val.tjingRating ? 'bada' : 'baraPdga') : val.tjingRating ? 'baraTjing' : 'ingen';
+    val.listRating = val.pdgaRating ? (val.tjingRating ? 'en' : 'baraPdga') : val.tjingRating ? 'baraTjing' : 'ingen';
   }
   Object.values(LISTRATING).flat().forEach(id => { val[id] = LISTRATING[val.listRating].includes(id); });
   Object.values(LISTSNITT).filter(Boolean).forEach(id => { val[id] = id === LISTSNITT[val.listsnitt]; });
