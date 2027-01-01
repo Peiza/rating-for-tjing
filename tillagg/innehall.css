@@ -94,6 +94,15 @@
 .xk-snitt .xk-tal { display: inline-block !important; position: relative; min-width: 1.8em; text-align: right; color: inherit; }
 .xk-snitt .xk-varde { overflow: visible; }
 .xk-bred .xk-snitt .xk-tal:first-child { text-align: left; }
+/* En enda rating per spelare: ikon och tal */
+.xk-blandad .xk-r { display: inline-block; margin: 0 5px 0 1px; vertical-align: -1px; color: #7f8297; }
+.xk-blandad .xk-romb { width: 14px; height: 14px; margin: 0 4px 0 0; vertical-align: -2px; }
+.xk-blandad .xk-tal { color: inherit; }
+/* Klubben: text i en kolumn, sist på raden under namnet eller ensam under namnet */
+.xk-text, .xk-hoger .xk-rubrik.xk-text { text-align: left; padding: 0 4px 0 20px; }
+.xk-hoger .xk-rubrik.xk-text { flex-direction: row; }
+.xk-linje .xk-klubb { flex: 0 1 auto; min-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.xk-klubbrad { position: absolute !important; display: block !important; pointer-events: none; font-size: 12px !important; line-height: 15px !important; color: #7f8297; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; visibility: visible !important; opacity: 1 !important; transition: none !important; }
 .xk-snittlinje .xk-r { margin-left: 2px; }
 .xk-snittlinje .xk-stjarna { width: auto; }
 

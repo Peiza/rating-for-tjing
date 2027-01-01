@@ -386,17 +386,28 @@
     return a;
   }
 
+  // En enda rating: den första spelaren har, med ikonen som säger vilken det är
+  function blandadRating(k, p) {
+    const sort = k.foljd.find(r => p[r + 'Rating']);
+    const tal = skapa('span', 'xk-tal', sort ? null : '–');
+    if (!sort) return [tal];
+    tal.append(varde(KOLUMNER.find(x => x.rating === sort), p));
+    return [ikon(...R_IKON[sort]), tal];
+  }
+
   function byggCeller(data, kolumner) {
     const holder = skapa('xk-celler', 'xk-celler');
     kolumner.forEach(k => {
-      const cell = skapa('div', 'xk-cell' + (k.lagsnitt ? ' xk-snitt' : ''));
+      const cell = skapa('div', 'xk-cell' + (k.lagsnitt ? ' xk-snitt' : k.blandad ? ' xk-blandad' : k.text ? ' xk-text' : ''));
       cell.style.width = k.bredd + 'px';
       if (k.lagsnitt && data?.personer.length) {
         cell.append(snittDelar(kolumnSnitt(k, data.personer), skapa('span', 'xk-varde'), k.ikon === 'blandat'));
       } else if (!data?.utanNamn) {
         (data?.personer || []).forEach(p => {
           const rad = skapa('span', 'xk-varde');
-          rad.append(p.okand ? '\u00a0' : varde(k, p));
+          if (k.blandad && !p.okand) rad.append(...blandadRating(k, p));
+          else rad.append(p.okand ? '\u00a0' : varde(k, p));
+          if (k.text && p.klubb) rad.title = p.klubb;
           cell.append(rad);
         });
       }
@@ -439,7 +450,7 @@
   }
 
   function rensa() {
-    document.querySelectorAll('.xk-celler, .xk-namnlista, .xk-lagnamn, .xk-under, .xk-rubriker, .xk-nav, .xk-etikett, .xk-grupp').forEach(e => e.remove());
+    document.querySelectorAll('.xk-celler, .xk-namnlista, .xk-lagnamn, .xk-under, .xk-rubriker, .xk-nav, .xk-etikett, .xk-grupp, .xk-klubbrad').forEach(e => e.remove());
     rensaRond();
     aterstall();
   }
@@ -531,7 +542,7 @@
     if ((resultat || rond) && !iMenyn('teams') && !iMenyn('players')) { rensa(); return; }
     const lagsida = resultat || rond ? iMenyn('teams') : m?.[2].toLowerCase() === 'teams';
     const valbara = lag => valdaKolumner().filter(k => !k.lagsnitt || lag);
-    const valda = valbara(lagsida || !!resultat);
+    const valda = valbara(lagsida || !!resultat).filter(k => !k.text);
     const visaNamn = lagsida && val.namn !== 'tjing';
     if (!m) { rensa(); return; }
 
@@ -599,6 +610,7 @@
       rensa();
       if (visaNamn) ritaNamn(rader, tabell);
       if (tabell.dold) doljRating(rader, tabell);
+      if (!tabell.bred && val.klubb) klubbrader(rader);
       return;
     }
     const kolumner = saknade.map(k => (tabell.bred ? { ...k, bredd: rubrikBredd(k, tabell.huvud) } : k));
@@ -618,6 +630,49 @@
       document.querySelectorAll('.xk-rubriker').forEach(e => e.remove());
       bladdra(rader, tabell, kolumner);
     }
+    klubbrader(!tabell.bred && val.klubb ? rader : []);
+  }
+
+  // Klubben med liten text under namnet, där det inte finns plats för en egen kolumn. Namnet flyttas
+  // upp så att raden behåller sin höjd. Går inte det får raden växa. Gäller spelare, inte lag.
+  function klubbrader(rader) {
+    const kvar = new Set();
+    rader.forEach(r => {
+      const klubb = !r.data?.lag && r.data?.personer[0]?.klubb;
+      const namn = klubb && r.p && textRuta(r.p);
+      if (!namn || egna(r.rad).some(c => synligText(c) === klubb)) return;
+      let el = r.rad.querySelector(':scope > .xk-klubbrad');
+      if (!el || el.textContent !== klubb) {
+        el?.remove();
+        el = skapa('xk-klubbrad', 'xk-klubbrad', klubb);
+        el.title = klubb;
+        r.rad.insertBefore(el, egna(r.rad).pop());
+      }
+      kvar.add(el);
+      if (getComputedStyle(r.rad).position === 'static') satt(r.rad, 'position', 'relative');
+      el.style.fontFamily = getComputedStyle(textElement(r.p)).fontFamily;
+      const ruta = r.rad.getBoundingClientRect(), celler = egna(r.rad);
+      const nasta = celler.slice(celler.findIndex(c => c.contains(r.p)) + 1)
+        .filter(c => getComputedStyle(c).opacity !== '0').map(textRuta).filter(b => b && b.left > namn.left).map(b => b.left);
+      const egen = r.rad.querySelector(':scope > .xk-celler'), egenRuta = egen && textRuta(egen);
+      let topp = namn.bottom - ruta.top;
+      if (ruta.height >= namn.bottom - namn.top + 20 && getComputedStyle(r.p).position === 'static') {
+        satt(r.p, 'position', 'relative');
+        satt(r.p, 'top', '-7px');
+        if (synsHel(r.p, r.rad)) topp -= 8;
+        else aterstall([r.p]);
+      }
+      if (topp + 16 > ruta.height) {
+        satt(r.rad, 'box-sizing', 'border-box');
+        const extra = Math.ceil(topp + 20 - ruta.height);
+        satt(r.rad, 'padding-bottom', parseFloat(getComputedStyle(r.rad).paddingBottom) + extra + 'px');
+        satt(r.rad, 'min-height', ruta.height + extra + 'px');
+      }
+      el.style.left = Math.round(namn.left - ruta.left) + 'px';
+      el.style.top = Math.round(topp) + 'px';
+      el.style.width = Math.max(40, Math.floor(Math.min(ruta.right, egenRuta?.left ?? Infinity, ...nasta) - 10 - namn.left)) + 'px';
+    });
+    document.querySelectorAll('.xk-klubbrad').forEach(el => { if (!kvar.has(el)) el.remove(); });
   }
 
   // ---------- Resultatsidan ----------
@@ -1249,7 +1304,7 @@
 
   // Rating som i menyn "Rating vid namnet". Ett lag får sitt snitt.
   function rondRating(personer, valet) {
-    const foljder = valet === 'bada' ? [['pdga'], ['tjing']] : [ordning(valet)];
+    const foljder = { bada: [['pdga'], ['tjing']], baraPdga: [['pdga']], baraTjing: [['tjing']] }[valet] || [ordning(valet)];
     return foljder.map(foljd => {
       const snitt = blandatSnitt(personer, foljd);
       const del = skapa('span', 'xk-del');
@@ -1626,7 +1681,7 @@
     };
     // Samma val som vid namnet. Är den dold där visas PDGA, annars Tjing.
     const valet = val.rondRating === 'ingen' ? 'en' : val.rondRating;
-    const medTjing = x => valet !== 'en' || !x.pdgaRating;
+    const medTjing = x => valet !== 'baraPdga' && (valet !== 'en' || !x.pdgaRating);
     const pdga = KOLUMNER.find(k => k.id === 'pdgaRating');
     const ruta = profillank(rutor);
     const ensam = data.personer.length === 1 && !data.lag ? data.personer[0] : null;
@@ -1730,7 +1785,7 @@
     const kvar = new Set();
     const stada = () => document.querySelectorAll('.xk-grupp').forEach(el => { if (!kvar.has(el)) el.remove(); });
     const lag = !!document.querySelector(`a[href*="/event/${eventId}/teams"]`);
-    const valda = valdaKolumner();
+    const valda = valdaKolumner().filter(k => !k.text);
     if (!huvuden.length || !valda.length || (!lag && !document.querySelector(`a[href*="/event/${eventId}/players"]`))) { stada(); return; }
     const post = farsk({ eventId, lag, status: 'ACCEPTED' });
     if (!post.rader) { stada(); return; }
@@ -1774,6 +1829,7 @@
     const del = skapa('span', 'xk-del');
     if (k.lagsnitt) return snittDelar(kolumnSnitt(k, personer), del);
     const p = personer[0], tal = skapa('span', 'xk-tal');
+    if (k.blandad && !p.okand) { del.append(...blandadRating(k, p)); return del; }
     if (k.rating && !p.okand) del.append(ikon(...R_IKON[k.rating]));
     tal.append(varde(k, p));
     del.append(tal);
@@ -1837,7 +1893,15 @@
     });
 
     const kolumner = valda.filter(k => !k.rating || k.rating !== visar || (doljs && felOrdning(visar)))
-      .map(k => ({ ...k, bredd: rubrikBredd(k, grupper[0].huvud, true) - 8 }));
+      .map(k => ({ ...k, bredd: k.text ? 0 : rubrikBredd(k, grupper[0].huvud, true) - 8 }));
+    // Klubben får så mycket plats som den längsta behöver, inom rimliga gränser
+    const klubb = kolumner.find(k => k.text), namnen = rader.find(r => r.p);
+    if (klubb) {
+      const storlek = parseFloat(getComputedStyle(textElement(namnen.p)).fontSize);
+      const langst = Math.max(0, ...rader.flatMap(r => r.data?.personer || []).filter(p => p.klubb).map(p => textbredd(p.klubb, namnen.p, storlek)));
+      if (langst) klubb.bredd = Math.ceil(Math.min(260, Math.max(90, langst + 24)));
+      else kolumner.splice(kolumner.indexOf(klubb), 1);
+    }
     sortering = null;   // i en resultatlista är det placeringen som gäller, så här går det inte att sortera
     const bort = (g, vilka) => g.lista.parentElement.querySelectorAll(vilka).forEach(e => e.remove());
 
@@ -1847,9 +1911,20 @@
     });
 
     // Samma lägen i alla tabeller, så att kolumnerna står i linje nedåt sidan
-    const bredd = kolumner.reduce((summa, k) => summa + k.bredd, 0);
+    const summa = () => kolumner.reduce((a, k) => a + k.bredd, 0);
     const matt = grupper.map(luckan);
     const vanster = Math.max(...matt.map(l => l.vanster)), hoger = Math.min(...matt.map(l => l.hoger));
+    // Blir det trångt kortas klubben, och räcker inte det står den under namnet.
+    // I lag flyttas då alla värden ner, så att klubben får plats med dem.
+    let klubbUnder = false;
+    const plan = hoger - vanster - 3 * LUFT;
+    if (kolumner.includes(klubb) && summa() > plan) {
+      const kvar = plan - summa() + klubb.bredd;
+      if (kvar >= 120) klubb.bredd = Math.floor(kvar);
+      else if (kvar >= 0 && !rader.some(r => r.data?.lag)) { klubbUnder = true; kolumner.splice(kolumner.indexOf(klubb), 1); }
+    }
+    const bredd = summa();
+    if (!klubbUnder) document.querySelectorAll('.xk-klubbrad').forEach(e => e.remove());
     if (kolumner.length && hoger - vanster >= bredd + 3 * LUFT) {
       const platsen = doljs ? Math.max(...grupper.filter(g => g.dold).map(g => textRuta(g.rubriker[g.rating]).right)) + 4 - kolumner[0].bredd : 0;
       const start = Math.round(doljs ? Math.min(Math.max(vanster + LUFT, platsen), hoger - LUFT - bredd) : medRating ? vanster + LUFT : Math.max(vanster + LUFT, hoger - 3 * LUFT - bredd));
@@ -1858,6 +1933,7 @@
         g.rader.forEach(({ rad, p, data, linjer }) => sattCeller(rad, data, kolumner, false, start, p || g.rader[0].p, linjer));
         ritaRubriker(g.t, kolumner, start, 1, bredd);
       });
+      if (klubbUnder) klubbrader(rader);
       doljHar();
       return;
     }
@@ -1870,7 +1946,7 @@
     // Ratingen bredvid namnen, men bara om den ryms på alla rader. Annars under dem.
     const flera = grupper.flatMap(g => g.rader).filter(r => r.linjer && !r.namnlista && r.data);
     const plats = flera.length ? talbredd(flera[0].linjer[0], flera.flatMap(r => r.data.personer)) : '';
-    const bredvid = flera.length > 0 && flera.every(r => ritaBredvid(r, kolumner.filter(k => !k.lagsnitt), plats));
+    const bredvid = flera.length > 0 && flera.every(r => ritaBredvid(r, kolumner.filter(k => !k.lagsnitt && !k.text), plats));
     if (!bredvid) grupper.forEach(g => bort(g, '.xk-bredvid'));
     grupper.forEach(g => {
       g.rader.forEach(r => {
@@ -1915,10 +1991,13 @@
       const linje = skapa('div', 'xk-linje');
       if (!p.okand) kolumner.forEach(k => {
         const del = skapa('span', 'xk-del'), tal = skapa('span', 'xk-tal');
-        if (k.rating) del.append(ikon(...R_IKON[k.rating]));
-        else del.append(oversatt(k.rubrik) + ' ');
-        tal.append(varde(k, p));
-        del.append(tal);
+        if (k.blandad) del.append(...blandadRating(k, p));
+        else {
+          if (k.rating) del.append(ikon(...R_IKON[k.rating]));
+          else del.append(oversatt(k.rubrik) + ' ');
+          tal.append(varde(k, p));
+          del.append(tal);
+        }
         linje.append(del);
       });
       nytt.append(linje);
@@ -1963,13 +2042,19 @@
     const personer = r.data?.personer || [];
     if (personer.length === 0) { el?.remove(); return; }
 
-    const perSpelare = r.data?.utanNamn ? [] : kolumner.filter(k => !k.lagsnitt), snittKol = kolumner.filter(k => k.lagsnitt);
+    const perSpelare = r.data?.utanNamn ? [] : kolumner.filter(k => !k.lagsnitt && !k.text), snittKol = kolumner.filter(k => k.lagsnitt);
+    const klubbar = kolumner.some(k => k.text) ? [...new Set(personer.map(p => p.klubb).filter(Boolean))].join(' / ') : '';
     const nytt = skapa('xk-under', 'xk-under');
     const rad = (namn, varden) => {
       const linje = skapa('div', 'xk-linje');
       if (namn) linje.append(skapa('span', 'xk-spelare', namn));
       varden.forEach(([k, v]) => {
         const del = skapa('span', 'xk-del');
+        if (k.blandad) {
+          del.append(...[v].flat());
+          linje.append(del);
+          return;
+        }
         if (rIkon(k)) del.append(ikon(...R_IKON[rIkon(k)]));
         // Står båda ratingarna före säger talets plats vad det är, och namnen får mer plats
         if (k.grupp !== 'skillnad' || varden.filter(([x]) => x.rating).length < 2) del.append(rNamn(k) + ' ');
@@ -1980,10 +2065,11 @@
       });
       nytt.append(linje);
     };
+    const ett = (k, p) => (k.blandad && !p.okand ? blandadRating(k, p) : [varde(k, p)]);
     if (visaNamn && val.namn === 'bada' && r.linjer && !r.lagSyns && r.data.namn) rad(r.data.namn, []);
     if (bredvid) { /* redan på spelarens rad */ }
-    else if (r.data.lag && visaNamn && !r.linjer) personer.forEach(p => rad(p.namn || '–', perSpelare.map(k => [k, varde(k, p)])));
-    else if (perSpelare.length) rad('', perSpelare.map(k => [k, personer.flatMap((p, i) => (i ? [' / ', varde(k, p)] : [varde(k, p)]))]));
+    else if (r.data.lag && visaNamn && !r.linjer) personer.forEach(p => rad(p.namn || '–', perSpelare.map(k => [k, ett(k, p)])));
+    else if (perSpelare.length) rad('', perSpelare.map(k => [k, personer.flatMap((p, i) => [...(i ? [' / '] : []), ...ett(k, p)])]));
     if (snittKol.length) {
       snittKol.forEach(k => {
         const linje = nytt.lastElementChild?.classList.contains('xk-snittlinje') ? nytt.lastElementChild : skapa('div', 'xk-linje xk-snittlinje');
@@ -1991,6 +2077,12 @@
         linje.append(snittDelar(kolumnSnitt(k, personer), del));
         nytt.append(linje);
       });
+    }
+
+    // Klubben sist på raden. Har den för lite plats där får den en egen rad.
+    if (klubbar) {
+      if (r.data.lag || !nytt.lastElementChild) rad('', []);
+      nytt.lastElementChild.append(skapa('span', 'xk-klubb', klubbar));
     }
 
     // Bara spelarna: snittet tar lagnamnets plats. Spelarna får inte stå där, eftersom
@@ -2580,6 +2672,7 @@
       kolumner.forEach(k => {
         const r = rubrikKnapp(k, 'xk-rubrik', oversatt(k.rubrik), !t.resultat);
         r.style.width = k.bredd + 'px';
+        if (k.text) r.classList.add('xk-text');
         r.title = oversatt(k.namn);
         el.append(r);
       });

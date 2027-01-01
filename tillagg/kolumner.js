@@ -18,6 +18,13 @@ const snittKolumn = (id, namn, ikon, foljd) => ({
   visa: String
 });
 
+// En enda rating per spelare: den första hen har av dem i foljd. Ikonen vid talet säger vilken.
+const ratingKolumn = (id, namn, foljd) => ({
+  id, namn, foljd, rubrik: 'Rating', namnSmal: 'Rating', bredd: 66, blandad: true,
+  tal: p => foljd.map(r => p[r + 'Rating']).find(Boolean) || null,
+  visa: String
+});
+
 const KOLUMNER = [
   { id: 'pdgaRating', namn: 'PDGA-rating', kort: 'PDGA', rubrik: 'PDGA-rating', bredd: 58, standard: true, rating: 'pdga',
     tal: p => p.pdgaRating || null,
@@ -25,6 +32,9 @@ const KOLUMNER = [
   { id: 'tjingRating', namn: 'Tjing-rating', kort: 'Tjing', rubrik: 'Tjing-rating', bredd: 58, standard: true, rating: 'tjing',
     tal: p => p.tjingRating || null,
     visa: String },
+  // Menyn "Rating i listor" (listRating) väljer bland ratingkolumnerna, se tolkaVal.
+  ratingKolumn('ratingPdgaForst', 'PDGA, annars Tjing', ['pdga', 'tjing']),
+  ratingKolumn('ratingTjingForst', 'Tjing, annars PDGA', ['tjing', 'pdga']),
   { id: 'skillnad', namn: 'Skillnad (PDGA minus Tjing)', kort: 'PDGA−Tjing', namnSmal: 'PDGA minus Tjing', rubrik: 'PDGA−Tjing', bredd: 58,
     grupp: 'skillnad',
     tal: p => (p.pdgaRating && p.tjingRating ? p.pdgaRating - p.tjingRating : null),
@@ -38,16 +48,24 @@ const KOLUMNER = [
   snittKolumn('snittBlandat', 'Lagets snitt: PDGA, annars Tjing', 'blandat', ['pdga', 'tjing']),
   snittKolumn('snittTjingForst', 'Lagets snitt: Tjing, annars PDGA', 'blandat', ['tjing', 'pdga']),
   snittKolumn('snittPdga', 'Lagets snitt, PDGA-rating', 'pdga', ['pdga']),
-  snittKolumn('snittTjing', 'Lagets snitt, Tjing-rating', 'tjing', ['tjing'])
+  snittKolumn('snittTjing', 'Lagets snitt, Tjing-rating', 'tjing', ['tjing']),
+  // Text i stället för tal. Under Results en egen kolumn, i den smala spelarlistan en rad under namnet.
+  { id: 'klubb', namn: 'Klubb', rubrik: 'Klubb', bredd: 180, standard: true, text: true,
+    tal: p => p.klubb || null,
+    visa: String }
 ];
 
 const STANDARDVAL = {
   ...Object.fromEntries(KOLUMNER.map(k => [k.id, !!k.standard])),
-  sprak: 'auto', namn: '', spelarnamn: true, listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: true
+  sprak: 'auto', namn: '', spelarnamn: true, listRating: '', listsnitt: '', grupper: 'en', gruppsnitt: true, fastRubrik: true, doljMenyer: true, rondRating: 'en', rondKlubb: true, rondNummer: true
 };
 // Menyerna. listsnitt = lagets snitt i listor, grupper = spelarnas rating under Groups.
 // 'en' = PDGA, annars Tjing. 'tjing' = Tjing, annars PDGA. 'ingen' = visas inte.
 const LISTSNITT = { en: 'snittBlandat', tjing: 'snittTjingForst', baraPdga: 'snittPdga', baraTjing: 'snittTjing', ingen: null };
+const LISTRATING = {
+  en: ['ratingPdgaForst'], tjing: ['ratingTjingForst'], bada: ['pdgaRating', 'tjingRating'],
+  baraPdga: ['pdgaRating'], baraTjing: ['tjingRating'], ingen: []
+};
 // namn = lagnamn och spelarnamn i lagtävlingar. 'bada', 'spelare' = bara spelarna,
 // 'tjing' = det arrangören har valt. Hette spelarnamn och var en kryssruta till och med 1.23.
 // Fyller i det som saknas och gör om värden som äldre versioner sparade
@@ -56,9 +74,14 @@ function tolkaVal(val) {
   // en egen meny till och med 1.24.
   if (typeof val.gruppsnitt !== 'boolean') val.gruppsnitt = val.gruppsnitt !== 'ingen';
   if (!['en', 'tjing', 'ingen'].includes(val.grupper)) val.grupper = 'en';
-  if (!['en', 'tjing', 'bada', 'ingen'].includes(val.rondRating)) val.rondRating = 'en';
+  if (!(val.rondRating in LISTRATING)) val.rondRating = 'en';
   if (!['bada', 'spelare', 'tjing'].includes(val.namn)) val.namn = val.spelarnamn ? 'bada' : 'tjing';
   if (!(val.listsnitt in LISTSNITT)) val.listsnitt = 'en';
+  // Ratingen i listor var två kryssrutor, PDGA och Tjing, till och med 1.28
+  if (!(val.listRating in LISTRATING)) {
+    val.listRating = val.pdgaRating ? (val.tjingRating ? 'bada' : 'baraPdga') : val.tjingRating ? 'baraTjing' : 'ingen';
+  }
+  Object.values(LISTRATING).flat().forEach(id => { val[id] = LISTRATING[val.listRating].includes(id); });
   Object.values(LISTSNITT).filter(Boolean).forEach(id => { val[id] = id === LISTSNITT[val.listsnitt]; });
   return val;
 }
@@ -96,14 +119,15 @@ const ENGELSKA = {
   "Inställningar": "Settings",
   "Språk": "Language",
   "Automatiskt": "Automatic",
-  "Listor är Players, Teams, Results och Stats på tjing.se. Ändringar syns direkt.": "Lists are Players, Teams, Results and Stats on tjing.se. Changes take effect right away.",
+  "Listor är Players, Teams, Stats och Standings.": "Lists are Players, Teams, Stats and Standings.",
   "Fast rubrikrad i listor": "Sticky header in lists",
   "Göm menyer vid skrollning (dator)": "Hide menus on scroll (desktop)",
-  "Spelarnas rating": "Player ratings",
-  "Visa i listor": "Show in lists",
+  "Listor och grupper": "Lists and groups",
+  "Rating i listor": "Rating in lists",
   "Skillnad (+/−)": "Difference (+/−)",
-  "Visa i grupper (Groups)": "Show in Groups",
-  "Rondresultat": "Round results",
+  "Klubb (Standings, Players på mobil)": "Club (Standings, Players on mobile)",
+  "Rating i grupper (Groups)": "Rating in Groups",
+  "Rondresultat (en rond under Results)": "Round results (one round under Results)",
   "Rating vid namnet": "Rating next to name",
   "Visa även": "Also show",
   "PDGA-nummer": "PDGA number",

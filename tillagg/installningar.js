@@ -9,12 +9,13 @@ const AVSNITT = [
     ['Fast rubrikrad i listor', ['fastRubrik']],
     ['Göm menyer vid skrollning (dator)', ['doljMenyer']]
   ]],
-  ['Spelarnas rating', [
-    ['Visa i listor', ['pdgaRating', 'tjingRating']],
+  ['Listor och grupper', [
+    ['Rating i listor', 'listRating'],
     ['Skillnad (+/−)', ['skillnad', 'skillnadOmvand']],
-    ['Visa i grupper (Groups)', 'grupper']
+    ['Klubb (Standings, Players på mobil)', ['klubb']],
+    ['Rating i grupper (Groups)', 'grupper']
   ]],
-  ['Rondresultat', [
+  ['Rondresultat (en rond under Results)', [
     ['Rating vid namnet', 'rondRating'],
     ['Visa även', ['rondKlubb', 'rondNummer']]
   ]],
@@ -28,10 +29,12 @@ const AVSNITT = [
 const EGNA = { rondKlubb: 'Klubb', rondNummer: 'PDGA-nummer' };
 const FORST = [['en', 'PDGA, annars Tjing'], ['tjing', 'Tjing, annars PDGA']];
 const DOLD = [['ingen', 'Visa inte']];
+const ALLA = [...FORST, ['bada', 'PDGA och Tjing'], ['baraPdga', 'Bara PDGA'], ['baraTjing', 'Bara Tjing'], ...DOLD];
 const MENYER = {
+  listRating: ALLA,
   namn: [['bada', 'Lagnamn och spelare'], ['spelare', 'Bara spelare'], ['tjing', 'Som på Tjing']],
   grupper: [...FORST, ...DOLD],
-  rondRating: [...FORST, ['bada', 'PDGA och Tjing'], ...DOLD],
+  rondRating: ALLA,
   listsnitt: [...FORST, ['baraPdga', 'Bara PDGA'], ['baraTjing', 'Bara Tjing'], ...DOLD]
 };
 
