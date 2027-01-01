@@ -2255,7 +2255,7 @@
         }
         if (rIkon(k)) del.append(ikon(...R_IKON[rIkon(k)]));
         // Står båda ratingarna före säger talets plats vad det är, och namnen får mer plats
-        if (k.grupp !== 'skillnad' || varden.filter(([x]) => x.rating).length < 2) del.append(rNamn(k) + ' ');
+        else if (k.grupp !== 'skillnad' || varden.filter(([x]) => x.rating).length < 2) del.append(rNamn(k) + ' ');
         const tal = skapa('span', 'xk-tal');
         tal.append(...[v].flat());
         del.append(tal);

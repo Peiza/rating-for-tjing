@@ -4,7 +4,7 @@
 // @description:sv  Välj rating på tjing.se: PDGA, Tjing eller båda. Se också spelarna i varje lag, lagets snitt och rating i grupperna.
 // @namespace    https://github.com/Peiza/rating-for-tjing
 // @author       Peiza
-// @version      1.33.2
+// @version      1.33.3
 // @match        https://tjing.se/*
 // @run-at       document-end
 // @inject-into  content
@@ -2478,7 +2478,7 @@ function valjSprak(sprak) {
         }
         if (rIkon(k)) del.append(ikon(...R_IKON[rIkon(k)]));
         // Står båda ratingarna före säger talets plats vad det är, och namnen får mer plats
-        if (k.grupp !== 'skillnad' || varden.filter(([x]) => x.rating).length < 2) del.append(rNamn(k) + ' ');
+        else if (k.grupp !== 'skillnad' || varden.filter(([x]) => x.rating).length < 2) del.append(rNamn(k) + ' ');
         const tal = skapa('span', 'xk-tal');
         tal.append(...[v].flat());
         del.append(tal);
