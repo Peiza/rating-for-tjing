@@ -1272,6 +1272,7 @@
   // När telefonen vrids byter Tjing innehåll i flera steg. Stämmer det som ritades inte längre ritas det om.
   // avtryck = det som ritningen byggde på: läget, bredden och de utfällda rutorna.
   let ritadRond = null;
+  let oppnade = new WeakSet();   // rader som var öppna vid förra ritningen
   const rondAvtryck = tabell => [medHal(tabell), Math.round(tabell.getBoundingClientRect().width), tabell.querySelectorAll('p').length].join();
   function kollaRond() {
     if (!ritadRond || !ROND.test(location.pathname)) return;
@@ -1288,8 +1289,19 @@
     tabellYta = tabell;
     const bred = medHal(tabell);
     const hojder = new Map(rader.map(r => [r.rad, r.rad.getBoundingClientRect().height]));
+    const oppna = rader.filter(r => r.data && arUtfalld(r));
     vidNamnen(rader, bred);
+    // I en öppen rad står uppgifterna längre ner i stället för vid namnet
+    oppna.forEach(({ rad }) => {
+      rad.querySelectorAll('xk-rond').forEach(e => e.remove());
+      aterstall([rad, ...rad.querySelectorAll('[data-xk]')].filter(e => 'xk' in e.dataset));
+    });
     rader.forEach(r => { if (r.data) utfallt(r, bred, hojder.get(r.rad)); });
+    // Första gången de visas glider de ner
+    oppna.forEach(({ rad }) => {
+      if (!oppnade.has(rad)) rad.querySelectorAll('xk-info').forEach(e => e.classList.add('xk-glid'));
+    });
+    oppnade = new WeakSet(oppna.map(r => r.rad));
     ritadRond = { tabell, avtryck: rondAvtryck(tabell), infon: [...tabell.querySelectorAll('xk-rond, xk-info')] };
   }
 
@@ -1520,11 +1532,27 @@
     });
   }
 
+  // Cellerna efter namnet: poängen, och den utfällda rutan om raden är öppen
+  const efterNamnet = (rad, p) => {
+    const cell = egna(rad).find(c => c.contains(p));
+    return egna(rad).filter(c => c !== cell && !(cell.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_PRECEDING));
+  };
+  // Tjing kan ha kvar rutan för det andra läget, stående eller liggande, dold i sidan. Bara den synliga gäller.
+  const profillank = rutor => rutor.flatMap(c => [...c.querySelectorAll('a')])
+    .find(a => (/\/user\//.test(a.getAttribute('href') || '') || /profile/i.test(a.textContent)) && textRuta(a));
+
+  // Är raden öppen, med uppgifterna om spelarna längre ner?
+  function arUtfalld({ rad, p, data }) {
+    const rutor = efterNamnet(rad, p);
+    if (data.personer.length === 1 && !data.lag) return !!profillank(rutor);
+    return rutor.some(c => [...c.querySelectorAll('p')].some(e => data.alla.some(x => x.namn && x.namn === normalisera(e.textContent)) && textRuta(e)));
+  }
+
   // Den utfällda rutan. Tjing visar klubb, PDGA-nummer och rating bara på smal skärm, och för lag inte alls.
   function utfallt({ rad, p, data, linjer }, bred, fore) {
-    const cell = egna(rad).find(c => c.contains(p));
-    const rutor = egna(rad).filter(c => c !== cell && !(cell.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_PRECEDING));
+    const rutor = efterNamnet(rad, p);
     const nytt = [], agare = new Map();
+    let gra = null;
     const uppgift = (etikett, ...delar) => {
       const el = skapa('span', 'xk-uppgift');
       if (etikett) el.append(skapa('span', 'xk-vad', oversatt(etikett) + ': '));
@@ -1535,7 +1563,7 @@
     const valet = val.rondRating === 'ingen' ? 'en' : val.rondRating;
     const medTjing = x => valet !== 'en' || !x.pdgaRating;
     const pdga = KOLUMNER.find(k => k.id === 'pdgaRating');
-    const ruta = rutor.map(c => c.querySelector('a[href*="/user/"]') || [...c.querySelectorAll('a')].find(a => /profile/i.test(a.textContent))).find(Boolean);
+    const ruta = profillank(rutor);
     const ensam = data.personer.length === 1 && !data.lag ? data.personer[0] : null;
     if (ruta && ensam && textRuta(ruta)) {
       const lankar = ruta.parentElement, lada = lankar.parentElement;
@@ -1562,13 +1590,18 @@
       }
       lada.insertBefore(info, lankar);
       nytt.push(info);
+      // Den grå rutan runt om, som kan ligga några lådor ut
+      gra = lankar;
+      while (gra !== rad && !farg(gra)) gra = gra.parentElement;
+      if (gra === rad) gra = lada;
+      const inre = gra.getBoundingClientRect().right - Math.max(8, parseFloat(getComputedStyle(gra).paddingRight) || 0);
+      info.style.maxWidth = Math.max(80, Math.floor(inre - info.getBoundingClientRect().left)) + 'px';
       // Länkarna på en rad, om de ryms med lite mindre text
-      const kant = lada.getBoundingClientRect().right - 8, lankdelar = [...lankar.querySelectorAll('*')];
+      const kant = inre + 4, lankdelar = [...lankar.querySelectorAll('*')];
       const ryms = () => lankdelar.every(e => (textRuta(e)?.right || 0) <= kant);
       lankdelar.forEach(e => satt(e, 'white-space', 'nowrap'));
       if (!ryms()) lankdelar.forEach(e => satt(e, 'font-size', '12px'));
       if (!ryms()) aterstall(lankdelar.filter(e => 'xk' in e.dataset));
-      if (bred) ['padding-top', 'padding-bottom'].forEach(s => satt(lada, s, '8px'));
     } else {
       // Lag: under varje spelares namn
       const kvar = [...data.alla];
@@ -1600,6 +1633,7 @@
     });
     // Raden får inte bli högre än hålen bredvid
     const vaxer = () => rad.getBoundingClientRect().height > fore + 1;
+    if (gra) for (const luft of ['12px', '6px']) if (vaxer()) ['padding-top', 'padding-bottom'].forEach(s => satt(gra, s, luft));
     if (vaxer()) nytt.forEach(e => e.classList.add('xk-tat'));
     if (!vaxer()) return;
     // Många spelare: mindre namn, med rating och klubb på en enda rad under
