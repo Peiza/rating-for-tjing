@@ -36,7 +36,7 @@ Inställningarna öppnas med R-knappen nere till höger på en tävlingssida.
 
 Ny version? Öppna skriptet i steg 3 igen och installera över den gamla.
 
-![Två telefoner: rating och lagsnitt i Groups, och inställningarna som öppnas med R-knappen. Påhittade lag och spelare](docs/rating-iphone.png)
+![Två telefoner: rating, klubb och lagsnitt i Groups, och inställningarna som öppnas med R-knappen. Påhittade lag och spelare](docs/rating-iphone.png)
 
 ## Android
 
