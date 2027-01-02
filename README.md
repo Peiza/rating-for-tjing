@@ -13,10 +13,13 @@ Inofficiellt webbläsartillägg, utan koppling till Tjing eller PDGA. Hette tidi
 - Sortera spelar- och laglistor på rating, högst eller lägst först
 - Klicka på en PDGA-rating för att öppna spelarens sida på pdga.com
 - Visa skillnaden mellan PDGA-rating och Tjing-rating, åt valfritt håll
+- Se spelarens klubb i resultat, grupper och statistik, och PDGA-numret om du vill
+- Se rating och klubb vid namnet i en ronds resultat, utan att fälla ut raden
 - Visa lagets snittrating i lagtävlingar, för PDGA, Tjing eller blandat
 - Välj om du vill se lagnamn och spelare eller bara spelarna
 - Rubrikraden sitter kvar högst upp när du skrollar i listorna
 - På datorn göms menyerna när du skrollar ner, och flikarna kommer fram när du skrollar upp lite
+- Välj rating, klubb och PDGA-nummer för sig i listor, grupper och rondresultat
 - Fungerar i anmälningslistor, väntelistor, resultat, grupper och statistik
 
 ## iPhone och iPad
@@ -52,6 +55,10 @@ Inställningarna: öppna Edges meny, välj **Tillägg** och tryck på **Rating+ 
 **Spelarlista med PDGA-rating, Tjing-rating och skillnaden**
 
 ![Spelarlista med PDGA-rating och Tjing-rating, påhittade spelare](docs/rating-spelare.png)
+
+**Resultatet från en rond, med rating och klubb vid namnet**
+
+![Resultat från en rond med rating och klubb under varje namn, den första raden utfälld. Påhittade spelare](docs/rating-rond.png)
 
 **Laglista med lagnamn, spelare och lagets snitt**
 
